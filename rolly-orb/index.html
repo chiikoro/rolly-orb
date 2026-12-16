@@ -6,6 +6,13 @@
 <title>Rolly Orb</title>
 <meta name="claude:search" content="A 3D tilt-ball platformer: tilt your phone in portrait or landscape (or drag, or use arrow keys) to tilt a floating stage and roll a clear orb carrying a tiny, teary-eyed cream critter with droopy lilac ears to the goal. Five stages with winding roads: a grassy sky meadow, a sunset garden with a cross-wind conveyor, pinball bumpers and a spring jump, a starry spiral tower with a lift and spinning cross bridge, and two volcano stages over a glowing lava sea with crushers, orbiting platforms and spiked spinning bars. Hits, crushes and lava falls play comic effects; original synthesized soundtrack, with an option to load your own music file.">
 <meta name="theme-color" content="#6f9fdc">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rolly Orb">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -74,6 +81,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 .big:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ink)}
 .big.alt{background:#fff;font-size:19px;min-height:50px}
 .bgm{pointer-events:auto;position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 16px;border-radius:999px;border:3px solid #fff;background:rgba(19,38,90,.5);font:800 14px 'M PLUS Rounded 1c',sans-serif;color:#fff;cursor:pointer}
+.a2hs{max-width:560px;padding:8px 14px;border-radius:14px;background:rgba(19,38,90,.55);font:800 13px 'M PLUS Rounded 1c',sans-serif;line-height:1.5;color:#fff}
 .bgm input{position:absolute;width:1px;height:1px;opacity:0}
 .how{max-width:470px;font:700 13px/1.6 'M PLUS Rounded 1c',sans-serif;color:#fff;text-shadow:0 1px 3px var(--ink)}
 .panel{background:rgba(255,255,255,.96);color:var(--ink);border:5px solid var(--ink);border-radius:26px;padding:20px 26px 24px;box-shadow:0 10px 0 var(--ink);min-width:min(340px,92vw);display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -102,7 +110,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 <div class="hud" id="hud" hidden>
   <div id="time" class="o"><small class="o">TIME</small><b id="tI">60</b><i id="tD">.00</i></div>
   <div id="tl" class="o"><div class="row" id="gemC"><span class="gem"></span><span id="gN">0</span><span>/</span><span id="gT">0</span></div><div id="hp"><span></span><span></span><span></span></div></div>
-  <div id="tr" class="o"><div class="row"><span class="face"></span>×<span id="lN">3</span></div></div>
+  <div id="tr" class="o" hidden><div class="row"><span class="face"></span>×<span id="lN">3</span></div></div>
   <div id="spd" class="o"><span id="sN">0</span><small> km/h</small></div>
   <div id="mode"></div>
   <div id="btns">
@@ -122,6 +130,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
   <p class="sub">がんばれ、ぷにた！</p>
   <div class="stages" id="stgs"></div>
   <button class="bgm" id="bFull2" type="button">⛶ 全画面にする</button>
+  <p class="a2hs" id="a2hs" hidden>📱 全画面で遊ぶには：Safari の共有ボタン →「ホーム画面に追加」→ ホームのアイコンから開く</p>
   <label class="bgm"><input type="file" id="bgmIn" accept="audio/*"><span id="bgmL">♪ 自分のBGMファイルを使う（任意）</span></label>
   <p class="how">スマホを傾けるとステージが傾いてボールが転がる（縦でも横でもOK）。<br>ぶつかるとハートが減るよ。プレス機とマグマには気をつけて…！<br>PC：矢印キー / WASD　・　画面ドラッグでも操作OK</p>
 </div>
@@ -1085,7 +1094,7 @@ function showResult(){
 }
 function gameOver(){$('rT').textContent='GAME OVER';$('rTime').textContent='-';$('rGem').textContent=gemsGot+' / '+gems.length;$('rScore').textContent='0';$('bNext').hidden=true;
   $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');musicStop();speak('Game over!',.95,1)}
-function missDone(){lives--;if(lives<=0)gameOver();else begin(false)}
+function missDone(){begin(false)}
 function startStage(i){
   initAudio();$('title').hidden=true;$('result').hidden=true;if(i!==SI)buildStage(i);lives=3;musicStart();begin(true);
   setTimeout(showMode,1200);
@@ -1139,6 +1148,10 @@ function goFull(){const d=document.documentElement,f=d.requestFullscreen||d.webk
   if(f){try{const r=f.call(d,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
 $('bFull').addEventListener('click',()=>{goFull();$('bFull').blur()});$('bFull2').addEventListener('click',goFull);
 if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){$('bFull').hidden=true;$('bFull2').hidden=true}
+{const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+ const ios=/iPhone|iPod/.test(navigator.userAgent)||(/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+ if(standalone){$('bFull').hidden=true;$('bFull2').hidden=true}
+ else if(ios&&$('bFull2').hidden)$('a2hs').hidden=false}
 
 /* ============ LOOP ============ */
 let last=performance.now(),acc=0;
