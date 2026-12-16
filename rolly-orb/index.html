@@ -46,7 +46,7 @@ body{font-family:'Baloo 2','M PLUS Rounded 1c',system-ui,sans-serif;color:#fff}
 #hp span.off{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.4 17.4 2.2 13.6 2.2 9 2.2 6 4.5 3.8 7.3 3.8c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 2.8 0 5.1 2.2 5.1 5.2 0 4.6-4.2 8.4-9.8 12.2z' fill='%234b5878' stroke='%2313265a' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cellipse cx='7.4' cy='8.4' rx='2' ry='1.3' fill='white' opacity='.7' transform='rotate(-35 7.4 8.4)'/%3E%3C/svg%3E");transform:scale(.75);opacity:.7}
 #hp span.pop{animation:hpop .5s}
 @keyframes hpop{0%{transform:scale(1.6) rotate(-20deg)}100%{transform:scale(.75)}}
-#spd{position:absolute;left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px);font-size:min(7vw,8vh,40px);font-weight:800;line-height:1}
+#spd{position:absolute;left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 78px);font-size:min(7vw,8vh,40px);font-weight:800;line-height:1}
 #spd small{font-size:.5em}
 #mode{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 72px);font:700 12px 'M PLUS Rounded 1c',sans-serif;color:#fff;opacity:0;text-shadow:0 1px 2px #13265a;white-space:nowrap;transition:opacity .6s}
 #mode.on{opacity:.9}
@@ -64,8 +64,9 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 #faceL{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;white-space:nowrap;font:800 13px 'M PLUS Rounded 1c',sans-serif;opacity:0;transition:opacity .2s;-webkit-text-stroke:4px var(--ink)}
 #faceL.on{opacity:1}
 #map{position:absolute;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 8px);width:min(24vw,25vh,128px);height:min(24vw,25vh,128px);border-radius:20%;border:3px solid #fff;background:radial-gradient(circle,rgba(19,38,90,.35),rgba(19,38,90,.6));box-shadow:0 3px 0 var(--ink)}
-#camBtns{position:absolute;left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 62px);display:flex;align-items:center;gap:4px;pointer-events:auto}
-#camBtns span{font:800 11px 'M PLUS Rounded 1c',sans-serif;color:#fff;text-shadow:0 1px 2px #13265a}
+#camBtns{position:absolute;left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:center;gap:4px;pointer-events:auto}
+#camBtns span{position:absolute;left:0;right:0;top:-15px;text-align:center;font:800 11px 'M PLUS Rounded 1c',sans-serif;color:#fff;text-shadow:0 1px 2px #13265a}
+@media (max-width:440px){#btns{gap:6px}#btns button{width:44px;height:44px}#camBtns button{width:42px;height:42px}}
 #camBtns button{width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:rgba(19,38,90,.55);color:#fff;font:800 16px sans-serif;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
 #camBtns button.on{background:rgba(255,210,63,.8);color:#13265a}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(255,30,60,.65))}
@@ -249,7 +250,7 @@ const balloons=[],rainbow=[];let sea,cloudMat;
     g.userData.y=g.position.y;g.userData.p=rnd()*6;envSky.add(g);balloons.push(g)}
 }
 // ---- volcano ----
-const envLava=new THREE.Group();scene.add(envLava);
+const envLava=new THREE.Group();scene.add(envLava);const bgG=new THREE.Group();scene.add(bgG);bgG.add(envSky,envLava);const _bgv=new V3();
 const LAVA_Y=-9;
 const lavaU={t:{value:0},fogC:{value:new THREE.Color(0x7a2a1a)},cam:{value:new V3()}};
 const lavaMesh=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600,1,1),new THREE.ShaderMaterial({uniforms:lavaU,fog:false,
@@ -296,7 +297,7 @@ const THEMES={
 const BGC={sky:'#6f9fdc',dusk:'#c9788a',night:'#1a2550',lava:'#7a2c18'};
 const stars=(()=>{const N=800,p=new Float32Array(N*3);for(let i=0;i<N;i++){const a=rnd()*6.28,y=.05+rnd()*.95,r=Math.sqrt(1-y*y);p[i*3]=Math.cos(a)*r*700;p[i*3+1]=y*700;p[i*3+2]=Math.sin(a)*r*700}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
-  const m=new THREE.Points(g,new THREE.PointsMaterial({size:3.2,map:glowTex,color:0xffffff,transparent:true,depthWrite:false,fog:false}));m.visible=false;scene.add(m);return m})();
+  const m=new THREE.Points(g,new THREE.PointsMaterial({size:3.2,map:glowTex,color:0xffffff,transparent:true,depthWrite:false,fog:false}));m.visible=false;bgG.add(m);return m})();
 function applyTheme(k){const T=THEMES[k];
   skyU.top.value.set(T.top);skyU.sunD.value.set(...(T.sd||[.4,.55,-.7])).normalize();skyU.hor.value.set(T.hor);skyU.bot.value.set(T.bot);skyU.sunC.value.set(T.sunC);
   scene.fog.color.set(T.fog);scene.fog.near=T.fn;scene.fog.far=T.ff;lavaU.fogC.value.set(T.fog);
@@ -507,7 +508,7 @@ function spinBar(x,y,z,len,w,ph){
 /* ---------- STAGES ---------- */
 const STAGES=[
 {name:'はじめてのおさんぽ',theme:'sky',time:180,song:'sky',diff:'チュートリアル ★☆☆☆☆',
- route:[[0,0,2.5],[0,0,-15],[0,0,-30],[6,0,-36],[12,0,-42],[12,0,-54],[12,0,-72],[12,0,-85],[12,1.5,-97],[12,3,-107],[22,3,-107],[33,3,-107]],
+ route:[[0,0,2.5],[0,0,-15],[0,0,-30],[6,0,-36],[12,0,-42],[12,0,-54],[12,0,-72],[12,0,-85],[12,.75,-97],[12,1.5,-107],[22,1.5,-107],[33,1.5,-107]],
  tips:[[0,0,1,4,'スマホを<b>奥に傾ける</b>と前に転がるよ','画面を<b>上にドラッグ</b>すると前に転がるよ'],
   [0,0,-11,3,'<b>ジェム</b>を集めよう！ 全部取るとスコアボーナス'],
   [0,0,-22,3,'この先は<b>カーブ</b>。傾きを弱めてゆっくり曲がろう','この先は<b>カーブ</b>。ドラッグを小さくしてゆっくり曲がろう'],
@@ -516,8 +517,8 @@ const STAGES=[
   [12,0,-61.5,3,'赤いのは<b>バンパー</b>。当たると<b>ボヨン！</b>と弾き飛ばされるよ'],
   [12,0,-79,3,'この先は<b>手すりなし</b>！ 落ちないようにまっすぐ進もう'],
   [12,0,-91,3,'<b>坂道</b>は少し強めに傾けて登ろう','<b>坂道</b>は少し大きくドラッグして登ろう'],
-  [12,3,-104,3,'右の<b>動く床</b>が、こっちに来て止まるまで待ってから乗ろう'],
-  [27.5,3,-107,3,'<b>ゴールに飛び込め！</b>']],
+  [12,1.5,-104,3,'右の<b>動く床</b>が、こっちに来て止まるまで待ってから乗ろう'],
+  [27.5,1.5,-107,3,'<b>ゴールに飛び込め！</b>']],
  build(){
   const fence=(a,b)=>road([a[0],a[1]+.42,a[2]],[b[0],b[1]+.42,b[2]],.3,null,{th:.8,vy:0,box:{mat:[railP,railP,railW,railW,railP,railP],mc:'#ff8ab8'}});
   addBox({p:[0,-.5,0],s:[8,1,8],pal:'meadow'});
@@ -534,59 +535,59 @@ const STAGES=[
   fence([7.15,0,-66.5],[7.15,0,-77.5]);fence([16.85,0,-66.5],[16.85,0,-77.5]);
   addBumper(10,0,-70.5);addBumper(14,0,-70.5);addBumper(12,0,-74);
   // no rails
-  road([12,0,-77.8],[12,0,-92.2],2.8,'grass2');
+  road([12,0,-77.8],[12,0,-92.2],3.2,'grass2');
   // slope up, then a walled plaza so you can't roll straight off
-  path([[12,0,-92],[12,3,-102.2]],3.2,'mint',{rail:'LR'});
-  addBox({p:[12,2.5,-107],s:[10,1,10],pal:'meadow'});
-  fence([7,3,-111.85],[17,3,-111.85]);fence([7.15,3,-102],[7.15,3,-112]);
-  fence([16.85,3,-102],[16.85,3,-104.6]);fence([16.85,3,-109.4],[16.85,3,-112]);
+  path([[12,0,-92],[12,1.5,-102.2]],3.2,'mint',{rail:'LR'});
+  addBox({p:[12,1,-107],s:[10,1,10],pal:'meadow'});
+  fence([7,1.5,-111.85],[17,1.5,-111.85]);fence([7.15,1.5,-102],[7.15,1.5,-112]);
+  fence([16.85,1.5,-102],[16.85,1.5,-104.6]);fence([16.85,1.5,-109.4],[16.85,1.5,-112]);
   // ferry across to the goal
   const MW=Math.PI*2/9;
-  addBox({p:[19,2.7,-107],s:[4,.6,4],pal:'mint',move:(c,t)=>{const k=1.45*Math.cos(t*MW);c.pos.x=22-3*clamp(k,-1,1);c.lin.set(Math.abs(k)<1?3*1.45*MW*Math.sin(t*MW):0,0,0)}});
-  addBox({p:[32,2.5,-107],s:[10,1,8],pal:'goal'});
-  addGoal(34.5,3,-107,-Math.PI/2);
+  addBox({p:[19,1.2,-107],s:[4,.6,4],pal:'mint',move:(c,t)=>{const k=1.45*Math.cos(t*MW);c.pos.x=22-3*clamp(k,-1,1);c.lin.set(Math.abs(k)<1?3*1.45*MW*Math.sin(t*MW):0,0,0)}});
+  addBox({p:[32,1,-107],s:[10,1,8],pal:'goal'});
+  addGoal(34.5,1.5,-107,-Math.PI/2);
   gemsAt([[0,0,-8],[0,0,-14],[0,0,-20],[0,0,-26],[1.76,0,-34.24],[6,0,-36],[10.24,0,-37.76],[12,0,-44],
-   [9,0,-56],[15,0,-56],[9,0,-75.5],[15,0,-75.5],[12,0,-83],[12,0,-88],[12,1.5,-97],[10,3,-109.5],[22,3,-107]]);
+   [9,0,-56],[15,0,-56],[9,0,-75.5],[15,0,-75.5],[12,0,-83],[12,0,-88],[12,.75,-97],[10,1.5,-109.5],[22,1.5,-107]]);
  }},
 {name:'スカイ・ピクニック',theme:'sky',time:60,song:'sky',diff:'初級 ★★☆☆☆',
- route:[[0,0,2.5],[0,0,-6],[-3,0,-11],[0,0,-18],[0,0,-25],[0,1.5,-37],[0,3,-46],[0,3,-55],[0,3,-65],[-5,3,-72],[-4,3,-77],[0,3,-84]],
+ route:[[0,0,2.5],[0,0,-6],[-3,0,-11],[0,0,-18],[0,0,-25],[0,.75,-37],[0,1.5,-46],[0,1.5,-55],[0,1.5,-65],[-5,1.5,-72],[-4,1.5,-77],[0,1.5,-84]],
  build(){
   addBox({p:[0,-.5,0],s:[8,1,8],pal:'meadow'});
-  path([[0,0,-3.5],[0,0,-6],[-3,0,-9.5],[-3,0,-12.5],[0,0,-16],[0,0,-18.6]],2.6,'grass2');
+  path([[0,0,-3.5],[0,0,-6],[-3,0,-9.5],[-3,0,-12.5],[0,0,-16],[0,0,-18.6]],3.2,'grass2');
   addBox({p:[0,-.5,-25],s:[14,1,14],pal:'grass'});
   addSweeper(0,0,-25,10.4,.95);
-  road([0,0,-32],[0,3,-42],4,'mint');
-  addBox({p:[0,2.5,-45],s:[6,1,6],pal:'grass2'});
+  road([0,0,-32],[0,1.5,-42],4,'mint');
+  addBox({p:[0,1,-45],s:[6,1,6],pal:'grass2'});
   const MW=Math.PI*2/8;
-  addBox({p:[0,2.7,-50],s:[4,.6,4],pal:'meadow',move:(c,t)=>{const k=1.45*Math.cos(t*MW);c.pos.z=-55+5*clamp(k,-1,1);c.lin.set(0,0,Math.abs(k)<1?-5*1.45*MW*Math.sin(t*MW):0)}});
-  addBox({p:[0,2.5,-65],s:[6,1,6],pal:'grass2'});
-  path([[0,3,-67.6],[-1.5,3,-70],[-4.8,3,-71.5],[-6.6,3,-74.5],[-5,3,-77.2],[-2.2,3,-78.4]],2.1,'grass');
-  addBox({p:[0,2.5,-83],s:[10,1,10],pal:'goal'});
-  addBumper(-2.6,3,-81);addBumper(2.6,3,-81);
-  addStomp(0,-45,3,0);addStomp(0,-83.3,3,1.2);
-  addGoal(0,3,-86.2);
+  addBox({p:[0,1.2,-50],s:[4,.6,4],pal:'meadow',move:(c,t)=>{const k=1.45*Math.cos(t*MW);c.pos.z=-55+5*clamp(k,-1,1);c.lin.set(0,0,Math.abs(k)<1?-5*1.45*MW*Math.sin(t*MW):0)}});
+  addBox({p:[0,1,-65],s:[6,1,6],pal:'grass2'});
+  path([[0,1.5,-67.6],[-1.5,1.5,-70],[-4.8,1.5,-71.5],[-6.6,1.5,-74.5],[-5,1.5,-77.2],[-2.2,1.5,-78.4]],2.6,'grass');
+  addBox({p:[0,1,-83],s:[10,1,10],pal:'goal'});
+  addBumper(-2.6,1.5,-81);addBumper(2.6,1.5,-81);
+  addStomp(0,-45,1.5,0);addStomp(0,-83.3,1.5,1.2);
+  addGoal(0,1.5,-86.2);
   gemsAt([[-1.5,0,-7.8],[-3,0,-11],[-1.5,0,-14.3],[-5.8,0,-19.2],[5.8,0,-19.2],[-5.8,0,-30.8],[5.8,0,-30.8],
-   [0,1.5,-37],[0,3,-53],[0,3,-57],[-1.5,3,-70],[-4.8,3,-71.5],[-6.6,3,-74.5],[-5,3,-77.2],[-3.8,3,-79.4],[3.8,3,-79.4]]);
+   [0,.75,-37],[0,1.5,-53],[0,1.5,-57],[-1.5,1.5,-70],[-4.8,1.5,-71.5],[-6.6,1.5,-74.5],[-5,1.5,-77.2],[-3.8,1.5,-79.4],[3.8,1.5,-79.4]]);
  }},
 {name:'ゆうやけガーデン',theme:'dusk',time:70,song:'sky',diff:'中級 ★★★☆☆',
  route:[[0,0,2.5],[0,0,-6],[5,0,-11],[10,0,-16],[10,0,-28],[10,0,-35],[0,0,-35],[-13,2,-35],[-12,1,-43],[-4,0,-48],[-4,0,-54]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'meadow'});
   // S-bend into a cross-wind conveyor
-  path([[0,0,-3],...arc(5,-6,5,180,270,5,0),...arc(5,-16,5,90,0,5,0).slice(1)],2.6,'grass2');
+  path([[0,0,-3],...arc(5,-6,5,180,270,5,0),...arc(5,-16,5,90,0,5,0).slice(1)],3.2,'grass2');
   belt([10,0,-16],[10,0,-28.2],2.8,0,-2);
   // pinball garden
   addDisc(10,0,-35,7,0,'grass');
   for(let k=0;k<6;k++){const a=(30+k*60)*D2R;addBumper(10+3.2*Math.cos(a),0,-35+3.2*Math.sin(a))}
   addBumper(10,0,-35);
-  road([3.3,0,-35],[-1.6,0,-35],2.2,'grass2');
+  road([3.3,0,-35],[-1.6,0,-35],2.8,'grass2');
   // spring jump to a floating island
   addSpring(-2.6,0,-35,[-13,2,-35],1);
   addDisc(-13,2,-35,4.2,0,'meadow');
   // winding downhill
-  path([[-13,2,-38.2],[-13,1.4,-41.5],[-11,.8,-44.5],[-7.5,.3,-46.3],[-4,0,-47.6]],2.3,'grass',{ext:.5});
+  path([[-13,2,-38.2],[-13,1.4,-41.5],[-11,.8,-44.5],[-7.5,.3,-46.3],[-4,0,-47.6]],3,'grass',{ext:.5});
   addBox({p:[-4,-.5,-52],s:[8,1,9],pal:'goal'});
-  addSweeper(-4,0,-51.5,6.4,.75);
+  addStomp(-4,-51.5,0,.6);
   addGoal(-4,0,-55);
   gemsAt([[1.46,0,-9.54],[8.54,0,-12.46],[10,0,-19],[10,0,-22.5],[10,0,-26],
    ...[0,60,120,240,300].map(d=>[10+5.3*Math.cos(d*D2R),0,-35+5.3*Math.sin(d*D2R)]),
@@ -596,17 +597,17 @@ const STAGES=[
  route:[[0,0,2.5],[4,0,-10],[8,0,-20],[0,1.5,-28],[-8,3,-20],[0,4.5,-12],[8,6,-20],[4,7,-27],[0,7,-20],[0,7,-30],[0,11,-37],[0,11,-45],[0,11,-55]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'meadow'});
-  path([[0,0,-3.4],[0,0,-7],[4,0,-10.2],[8,0,-13.6],[8,0,-20.2]],2.4,'grass2');
+  path([[0,0,-3.4],[0,0,-7],[4,0,-10.2],[8,0,-13.6],[8,0,-20.2]],3,'grass2');
   // spiral ramp, 420 degrees round the tower, climbing 7
   const sp=arc(0,-20,8,0,-420,21,0,7);
-  path(sp.slice(0,19),2.6,'mint',{ext:.35,rail:'R'});
-  path(sp.slice(18),2.6,'mint',{ext:.35});
+  path(sp.slice(0,19),3,'mint',{ext:.35,rail:'R'});
+  path(sp.slice(18),3,'mint',{ext:.35});
   addCyl({p:[0,-3,-20],r:3.6,hh:9.2,seg:32,mat:new THREE.MeshLambertMaterial({color:0x4a5a8a})});
   const e=sp[sp.length-1];joint(e,1.4,'meadow');
-  road(e,[2,7,-23.46],2.2,'grass2');
+  road(e,[2,7,-23.46],2.6,'grass2');
   // turntable with a spiked bar on top of the tower
   addDisc(0,7,-20,4.5,.45,'goal');addSweeper(0,7,-20,5,-1.05);
-  road([0,7,-24.3],[0,7,-31],1.8,'mint');
+  road([0,7,-24.3],[0,7,-31],2.4,'mint');
   // lift up the cliff
   addLift(0,-32.6,7,11,3,6.5,0,'meadow');
   addBox({p:[0,8.5,-36.7],s:[4,5,5],pal:'grass2'});
@@ -618,11 +619,11 @@ const STAGES=[
   gemsAt([[4,0,-10.2],...[3,6,9,12,15,18].map(i=>sp[i]),[-3.3,7,-20],[3.3,7,-20],[0,11,-32.6],[0,11,-39.6],[0,11,-44.6],[-2.8,11,-51.5],[2.8,11,-51.5]]);
  }},
 {name:'マグマ・ラッシュ',theme:'lava',time:75,song:'lava',diff:'上級 ★★★★☆',
- route:[[0,0,2.5],[2.4,0,-9],[0,0,-17.5],[0,0,-26],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,2,-71.5],[3.5,4,-84],[-3.5,4,-91],[0,4,-97]],
+ route:[[0,0,2.5],[2.4,0,-9],[0,0,-17.5],[0,0,-26],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,1,-71.5],[3.5,2,-84],[-3.5,2,-91],[0,2,-97]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
-  path([[0,0,-3.3],[0,0,-5],[2.4,0,-8],[2.4,0,-10.2],[0,0,-13.8]],1.6,'basalt');
-  addDisc(0,0,-17.5,4,.7,'rock2');spinBar(0,0,-17.5,7.4,.7,Math.PI/2);
+  path([[0,0,-3.3],[0,0,-5],[2.4,0,-8],[2.4,0,-10.2],[0,0,-13.8]],2.4,'basalt');
+  addDisc(0,0,-17.5,4,.9,'rock2');
   addBox({p:[0,-.5,-25.5],s:[1.6,1,8],pal:'basalt'});
   addBox({p:[0,-.5,-37.5],s:[3.2,1,16],pal:'rock'});
   addStomp(0,-33.2,0,0);addStomp(0,-37.5,0,.75);addStomp(0,-41.8,0,1.5);
@@ -630,19 +631,19 @@ const STAGES=[
   const W2=Math.PI*2/5.5;
   for(let k=0;k<3;k++)addBox({p:[0,-.3,-51.5-4*k],s:[3,.6,3.4],pal:'obsid',move:(c,t)=>{const a=t*W2+k*.55;c.pos.x=3.2*Math.sin(a);c.lin.set(3.2*W2*Math.cos(a),0,0)}});
   addBox({p:[0,-.5,-63.5],s:[5,1,4],pal:'rock2'});
-  road([0,0,-65.4],[0,4,-77.4],2.2,'rock');
-  addBox({p:[0,3.5,-78.6],s:[2.6,1,2.6],pal:'basalt'});
-  path([[0,4,-79.6],[2.6,4,-81.6],[3.6,4,-84.6],[1.2,4,-87.6],[-2.6,4,-88.8],[-3.8,4,-91.6],[-1.8,4,-94.4]],1.6,'rock');
-  addBox({p:[0,3.5,-97],s:[6,1,6],pal:'goal'});
-  addGoal(0,4,-98.5);
+  road([0,0,-65.4],[0,2,-77.4],2.8,'rock');
+  addBox({p:[0,1.5,-78.6],s:[2.6,1,2.6],pal:'basalt'});
+  path([[0,2,-79.6],[2.6,2,-81.6],[3.6,2,-84.6],[1.2,2,-87.6],[-2.6,2,-88.8],[-3.8,2,-91.6],[-1.8,2,-94.4]],2,'rock');
+  addBox({p:[0,1.5,-97],s:[6,1,6],pal:'goal'});
+  addGoal(0,2,-98.5);
   gemsAt([[1.2,0,-6.5],[2.4,0,-9.1],[1.2,0,-12],[-2.8,0,-17.5],[2.8,0,-17.5],[0,0,-25.5],[-1.6,0,-47.5],[0,0,-55.5],[1.6,0,-63.5],
-   [0,2,-71.4],[3.6,4,-84.6],[1.2,4,-87.6],[-3.8,4,-91.6],[0,4,-96]]);
+   [0,1,-71.4],[3.6,2,-84.6],[1.2,2,-87.6],[-3.8,2,-91.6],[0,2,-96]]);
  }},
 {name:'かざんガントレット',theme:'lava',time:95,song:'lava',diff:'超級 ★★★★★',
  route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-73],[4,4,-81]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
-  path([[0,0,-3.3],[0,0,-6],[1.6,0,-9],[4.6,0,-10.4],[8,0,-10.4]],1.5,'basalt');
+  path([[0,0,-3.3],[0,0,-6],[1.6,0,-9],[4.6,0,-10.4],[8,0,-10.4]],2.2,'basalt');
   // uphill treadmill: the belt pushes you back
   belt([8,0,-10.4],[16.6,0,-10.4],1.9,-2,0);
   addBox({p:[18.5,-.5,-10.4],s:[4,1,4],pal:'rock2'});
@@ -652,13 +653,13 @@ const STAGES=[
   // crusher alley
   road([16.5,0,-26.4],[7,0,-26.4],2.8,'rock');
   addStomp(13.5,-26.4,0,0);addStomp(10,-26.4,0,1.4);
-  path([[7,0,-26.4],[5,0,-27.2],[4,0,-29.4],[4,0,-32.6]],1.8,'basalt');
+  path([[7,0,-26.4],[5,0,-27.2],[4,0,-29.4],[4,0,-32.6]],2.2,'basalt');
   // spinning cross over the lava
   addCross(4,0,-37.6,10,1.8,.6,'obsid');
   addBox({p:[4,-.5,-44.4],s:[3,1,3.2],pal:'rock2'});
   addLift(4,-47.6,0,4,3,6.5,0,'obsid');
   addBox({p:[4,1.5,-51.6],s:[3.4,5,5],pal:'basalt'});
-  path([[4,4,-54],[4,4,-57],[1.5,4,-60],[1.5,4,-63],[4,4,-66],[4,4,-69.2]],1.5,'rock');
+  path([[4,4,-54],[4,4,-57],[1.5,4,-60],[1.5,4,-63],[4,4,-66],[4,4,-69.2]],1.8,'rock');
   addDisc(4,4,-73,4,-.8,'rock2');spinBar(4,4,-73,7.4,-.8,0);
   addBox({p:[4,3.5,-80.5],s:[6,1,6],pal:'goal'});
   addGoal(4,4,-82);
@@ -1399,6 +1400,7 @@ function update(dt){
   if(m>1e-4){axis.crossVectors(UP,tilt).normalize();qT.setFromAxisAngle(axis,a*.85)}else qT.identity();
   world.quaternion.slerp(state==='play'?qT:qT.identity(),ease(9,dt));
   world.position.copy(pos);inner.position.copy(pos).negate();
+  bgG.quaternion.copy(world.quaternion);bgG.position.copy(pos).sub(_bgv.copy(pos).applyQuaternion(world.quaternion));sky.quaternion.copy(world.quaternion);
 
   // ---- ball & critter ----
   ballG.position.copy(pos);
