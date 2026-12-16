@@ -1399,10 +1399,10 @@ function portrait(k,t){
   g.fillStyle=cream;g.beginPath();g.ellipse(0,0,58,50,0,0,7);g.fill();g.stroke();
     const ex=22,ey=-6;
   pEll(-42,17,11,6.5,k==='hot'?'rgba(255,60,60,.7)':'rgba(255,135,165,.55)');pEll(42,17,11,6.5,k==='hot'?'rgba(255,60,60,.7)':'rgba(255,135,165,.55)');
-  const dot=(x,big)=>{pEll(x,ey,big?12:10.5,big?15.5:14,ink);pEll(x,ey+7,big?7.5:6.5,3.5,'rgba(110,150,255,.6)');pEll(x-3.5,ey-5,big?4.6:4,big?5:4.5,'#fff');pEll(x+3.5,ey+4,1.8,1.8,'#fff')};
+  const dot=(x,big)=>{pEll(x,ey,big?9.5:8,big?12:10.5,ink);pEll(x,ey+5,big?5.5:4.8,2.6,'rgba(110,150,255,.6)');pEll(x-2.6,ey-3.8,big?3.4:3,big?3.8:3.4,'#fff');pEll(x+2.8,ey+3,1.4,1.4,'#fff')};
   const shut=(x,up)=>pLine(up?[[x-9,ey+3],[x,ey-6],[x+9,ey+3]]:[[x-9,ey-6],[x+5,ey],[x-9,ey+6]],4.5,ink);
   const shutR=(x)=>pLine([[x+9,ey-6],[x-5,ey],[x+9,ey+6]],4.5,ink);
-  if(k==='norm'){dot(-ex-2);dot(ex+2);g.fillStyle='#7a1f3a';g.beginPath();g.moveTo(-9,12);g.quadraticCurveTo(0,30,9,12);g.closePath();g.fill();pEll(0,21,4.5,2.6,'#ff8fae')}
+  if(k==='norm'){dot(-ex);dot(ex);g.fillStyle='#7a1f3a';g.beginPath();g.moveTo(-9,12);g.quadraticCurveTo(0,30,9,12);g.closePath();g.fill();pEll(0,21,4.5,2.6,'#ff8fae')}
   else if(k==='fast'){shut(-ex);shutR(ex);pEll(0,15,6,7,'#7a1f3a')}
   else if(k==='panic'){for(const s of[-1,1]){pEll(s*ex,ey,11,13,'#fff');g.lineWidth=3;g.strokeStyle=ink;g.beginPath();g.ellipse(s*ex,ey,11,13,0,0,7);g.stroke();pEll(s*ex+Math.sin(t*30)*2,ey+2,3.5,3.5,ink)}
     pLine([[-12,18],[-6,13],[0,18],[6,13],[12,18]],3.5,ink)}
