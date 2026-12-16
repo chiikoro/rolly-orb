@@ -953,7 +953,7 @@ function initAudio(){
   const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(AC.destination);
   master=AC.createGain();master.gain.value=muted?0:.9;master.connect(comp);
   mus=AC.createGain();mus.gain.value=.45;mus.connect(master);
-  sfxG=AC.createGain();sfxG.gain.value=.9;sfxG.connect(master);
+  sfxG=AC.createGain();sfxG.gain.value=.9;sfxG.connect(master);loadSamples();
   const ir=AC.createBuffer(2,AC.sampleRate*1.6|0,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
   verb=AC.createConvolver();verb.buffer=ir;const vg=AC.createGain();vg.gain.value=.28;verb.connect(vg);vg.connect(master);
   lead=AC.createGain();lead.connect(mus);
@@ -1094,8 +1094,25 @@ function speak(txt,pitch,hype){
 }
 let combo=0,comboT=0;
 const MAJ=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28,29,31,33,35,36];
+// recorded sound effects: Kenney.nl audio packs (CC0 / public domain), see sfx/LICENSE-kenney.txt
+const SMP={gem:['gem'],clack:['clack1','clack2','clack3'],boing:['boing'],ready:['ready'],go:['go'],tick:['tick'],hurt:['hurt1','hurt2'],
+  slam:['slam1','slam2'],crunch:['crunch1','crunch2'],thud:['thud'],fall:['fall'],twinkle:['twinkle'],timeup:['timeup'],ko:['ko'],goal:['goal'],allgems:['allgems']};
+const SVOL={gem:.55,clack:.55,boing:.6,ready:.5,go:.6,tick:.45,hurt:.8,slam:.9,crunch:.8,thud:.8,fall:.55,twinkle:.5,timeup:.8,ko:.8,goal:.85,allgems:.8};
+const SB={};
+function loadSamples(){for(const k in SMP)SMP[k].forEach((n,i)=>fetch('sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,ng)=>AC.decodeAudioData(a,ok,ng)))
+  .then(b=>{(SB[k]=SB[k]||[])[i]=b}).catch(()=>{}))}
+function play(k,v=1,rate=1,when=0){const L=SB[k]&&SB[k].filter(Boolean);if(!L||!L.length)return false;
+  const s=AC.createBufferSource();s.buffer=L[Math.random()*L.length|0];s.playbackRate.value=rate;
+  const g=AC.createGain();g.gain.value=(SVOL[k]||.7)*v;s.connect(g);g.connect(sfxG);s.start(AC.currentTime+.005+when);return true}
 function sfx(k,v=1){
   if(!AC)return;const t=AC.currentTime+.01,o=sfxG;
+  if(k==='gem'){const st=MAJ[Math.min(Math.max(0,gemsGot-1),MAJ.length-1)];if(play('gem',1,.55*Math.pow(2,st/12))){play('gem',.35,1.1*Math.pow(2,st/12),.04);return}}
+  else if(k==='clack'){if(play('clack',v,.9+Math.random()*.25))return}
+  else if(k==='boing'){if(play('boing',1,.9+Math.random()*.15))return}
+  else if(k==='crunch'){if(play('crunch')){play('thud',.8);return}}
+  else if(k==='hurt'){if(play('hurt')){play('clack',.6,1.2);return}}
+  else if(k==='slam'){if(play('slam',v,.8+Math.random()*.15)){play('thud',v*.6,.8);return}}
+  else if(SMP[k]&&play(k,v))return;
   switch(k){
   case'gem':{ // crystal chime; climbs one step of the major scale with every gem collected
     const b=74+MAJ[Math.min(Math.max(0,gemsGot-1),MAJ.length-1)];
@@ -1529,7 +1546,7 @@ function update(dt){
     if(!goalUp&&stateT>1.05){goalUp=true;gVy=3;launchY=pos.y;sfx('boing');voice('yay');speak('Woo-hoo!',1.2,1);sparkle(pos,0xffe14a,24,5)}
     if(goalUp){gVy+=20*dt;pos.y+=gVy*dt;vel.set(0,0,0);poco.rotation.y+=dt*(6+gVy*.4);
       if(Math.random()<dt*40)sparkle(tmp.set(pos.x,pos.y-.4,pos.z),[0xffe14a,0xff7ae0,0x7fe0ff][Math.random()*3|0],2,1.5);
-      if(stateT>2.3&&stateT-dt<=2.3){burst(new V3(pos.x,pos.y,pos.z));sfx('goal')}}
+      if(stateT>2.3&&stateT-dt<=2.3){burst(new V3(pos.x,pos.y,pos.z));sfx('twinkle')}}
     if(stateT>4.8)showResult()}
   else if(state==='fall'){if(STAGES[SI].theme==='lava'&&pos.y<LAVA_Y)lavaHit();else if(stateT>3)missDone()}
   else if(state==='timeup'){if(stateT>2.8)missDone()}
