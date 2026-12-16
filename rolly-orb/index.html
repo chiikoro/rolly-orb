@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Rolly Orb</title>
+<title>なんかちいさくてころがるやつ</title>
 <meta name="claude:search" content="A 3D tilt-ball platformer: tilt your phone in portrait or landscape (or drag, or use arrow keys) to tilt a floating stage and roll a clear orb carrying a tiny, teary-eyed cream critter with droopy lilac ears to the goal. Five stages with winding roads: a grassy sky meadow, a sunset garden with a cross-wind conveyor, pinball bumpers and a spring jump, a starry spiral tower with a lift and spinning cross bridge, and two volcano stages over a glowing lava sea with crushers, orbiting platforms and spiked spinning bars. Hits, crushes and lava falls play comic effects; original synthesized soundtrack, with an option to load your own music file.">
 <meta name="theme-color" content="#6f9fdc">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Rolly Orb">
+<meta name="apple-mobile-web-app-title" content="ちいころ">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,9 +79,11 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 #stick{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(19,38,90,.12);pointer-events:none}
 #stick span{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,210,63,.85);border:3px solid var(--ink)}
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px);text-align:center;background:radial-gradient(ellipse at 50% 40%,rgba(42,140,255,.12),rgba(19,38,90,.55));overflow:auto}
-.logo{font-weight:800;line-height:.82;font-size:min(20vw,17vh,140px);transform:rotate(-4deg)}
-.logo span{display:block;color:var(--y);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;text-shadow:0 10px 0 var(--ink)}
-.logo span+span{color:#fff;margin-left:.6em}
+.logo{font-family:'M PLUS Rounded 1c',sans-serif;font-weight:800;line-height:1.08;font-size:min(11.5vw,8.5vh,84px);transform:rotate(-4deg);white-space:nowrap}
+.logo span{display:block;color:var(--y);-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill;text-shadow:0 .1em 0 var(--ink)}
+.logo .l1{font-size:.62em;color:#fff;margin-right:4em}
+.logo .l2{color:#fff;margin-left:.4em}
+.logo .l3{margin-left:.9em}
 .sub{font:800 clamp(18px,5vw,26px) 'M PLUS Rounded 1c',sans-serif;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
 .stages{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:980px}
 .stg{pointer-events:auto;width:min(44vw,190px);min-height:96px;border-radius:20px;border:4px solid var(--ink);box-shadow:0 7px 0 var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 8px;color:var(--ink);font:800 16px 'M PLUS Rounded 1c',sans-serif}
@@ -108,13 +110,13 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 .ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
 @media (orientation:landscape) and (max-height:560px){
   .ov{gap:7px;padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
-  .logo{font-size:min(15vw,19vh,110px)}.logo span{-webkit-text-stroke:7px var(--ink);text-shadow:0 6px 0 var(--ink)}
+  .logo{font-size:min(8vw,11vh,64px);line-height:1}
   .sub{font-size:16px}.stg{min-height:74px;width:170px;font-size:14px}.stg b{font-size:17px}.stg em{font-size:12px}
   .big{min-height:46px;font-size:20px}.how{font-size:12px;line-height:1.45;max-width:640px}.how br{display:none}
   .panel{padding:10px 22px 14px;gap:6px}.panel dl{font-size:16px}.panel dd{font-size:20px}
 }
 @media (orientation:landscape) and (max-height:440px){
-  .ov{gap:5px}.logo{font-size:min(12vw,17vh,80px)}.logo span{-webkit-text-stroke:6px var(--ink);text-shadow:0 4px 0 var(--ink)}
+  .ov{gap:5px}.logo{font-size:min(7vw,10vh,48px)}
   .sub,.how{display:none}.stg{min-height:60px;width:132px;padding:5px;font-size:12px}.stg b{font-size:15px}.stg em{font-size:10px}.bgm{padding:6px 14px;font-size:14px}
 }
 </style>
@@ -145,13 +147,8 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 <div id="stick" hidden><span></span></div>
 
 <div id="title" class="ov">
-  <div class="logo"><span>ROLLY</span><span>ORB</span></div>
-  <p class="sub">がんばれ、ちいころ！</p>
+  <div class="logo"><span class="l1">なんか</span><span class="l2">ちいさくて</span><span class="l3">ころがるやつ</span></div>
   <div class="stages" id="stgs"></div>
-  <button class="bgm" id="bFull2" type="button">⛶ 全画面にする</button>
-  <p class="a2hs" id="a2hs" hidden>📱 全画面で遊ぶには：Safari の共有ボタン →「ホーム画面に追加」→ ホームのアイコンから開く</p>
-  <label class="bgm"><input type="file" id="bgmIn" accept="audio/*"><span id="bgmL">♪ 自分のBGMファイルを使う（任意）</span></label>
-  <p class="how">スマホを傾けるとステージが傾いてボールが転がる（縦でも横でもOK）。<br>ぶつかるとハートが減るよ。プレス機とマグマには気をつけて…！<br>PC：矢印キー / WASD　・　画面ドラッグでも操作OK</p>
 </div>
 
 <div id="result" class="ov" hidden>
@@ -1119,7 +1116,7 @@ function sfx(k,v=1){
     [41,53].forEach(m=>osc('triangle',mf(m),t+1.2,.9,.3,o,{rel:.5}));kick(t+1.2,o);break}
   }
 }
-$('bgmIn').addEventListener('change',async e=>{
+$('bgmIn')&&$('bgmIn').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;initAudio();
   try{customBuf=await AC.decodeAudioData(await f.arrayBuffer());$('bgmL').textContent='♪ BGM: '+f.name.slice(0,28)}
   catch(err){$('bgmL').textContent='♪ この形式は読めませんでした（mp3 / wav / m4a を試してね）'}
@@ -1263,12 +1260,11 @@ resize();
 function goFull(){const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
   if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
   if(f){try{const r=f.call(d,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
-$('bFull').addEventListener('click',()=>{goFull();$('bFull').blur()});$('bFull2').addEventListener('click',goFull);
-if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){$('bFull').hidden=true;$('bFull2').hidden=true}
+$('bFull').addEventListener('click',()=>{goFull();$('bFull').blur()});
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){$('bFull').hidden=true}
 {const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
  const ios=/iPhone|iPod/.test(navigator.userAgent)||(/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
- if(standalone){$('bFull').hidden=true;$('bFull2').hidden=true}
- else if(ios&&$('bFull2').hidden)$('a2hs').hidden=false}
+ if(standalone){$('bFull').hidden=true}}
 
 /* ============ STATUS PORTRAIT & MINIMAP ============ */
 const pcv=$('face'),pg=pcv.getContext('2d');

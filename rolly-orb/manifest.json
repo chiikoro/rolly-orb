@@ -1,6 +1,6 @@
 {
-  "name": "Rolly Orb",
-  "short_name": "Rolly Orb",
+  "name": "なんかちいさくてころがるやつ",
+  "short_name": "ちいころ",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
