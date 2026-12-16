@@ -16,7 +16,7 @@ body.lava{--g1:#eafff2;--g2:#3dff9a;--g3:#0a8a4a}
 html,body{height:100%;height:100dvh;width:100%;overflow:hidden;background:#8fd0ff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 body.lava{background:#6a2016}
 body{font-family:'Baloo 2','M PLUS Rounded 1c',system-ui,sans-serif;color:#fff}
-#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .o{-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
 .hud{position:fixed;inset:0;pointer-events:none}
 #time{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 4px);transform:translateX(-50%);text-align:center;line-height:.9}
@@ -39,7 +39,8 @@ body{font-family:'Baloo 2','M PLUS Rounded 1c',system-ui,sans-serif;color:#fff}
 @keyframes hpop{0%{transform:scale(1.6) rotate(-20deg)}100%{transform:scale(.75)}}
 #spd{position:absolute;left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px);font-size:min(7vw,8vh,40px);font-weight:800;line-height:1}
 #spd small{font-size:.5em}
-#mode{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 4px);font:700 12px 'M PLUS Rounded 1c',sans-serif;color:#fff;opacity:.85;text-shadow:0 1px 2px #13265a;white-space:nowrap}
+#mode{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 72px);font:700 12px 'M PLUS Rounded 1c',sans-serif;color:#fff;opacity:0;text-shadow:0 1px 2px #13265a;white-space:nowrap;transition:opacity .6s}
+#mode.on{opacity:.9}
 #btns{position:absolute;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;pointer-events:auto}
 #btns button{width:48px;height:48px;border-radius:50%;border:3px solid #fff;background:rgba(19,38,90,.55);color:#fff;font:800 15px 'M PLUS Rounded 1c',sans-serif;cursor:pointer}
 button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
@@ -940,7 +941,7 @@ function gameOver(){$('rT').textContent='GAME OVER';$('rTime').textContent='-';$
 function missDone(){lives--;if(lives<=0)gameOver();else begin(false)}
 function startStage(i){
   initAudio();$('title').hidden=true;$('result').hidden=true;if(i!==SI)buildStage(i);lives=3;musicStart();begin(true);
-  setTimeout(()=>{$('mode').textContent=gyro?'傾き操作 ON（縦横OK・「補正」で今の角度を水平に）':'ドラッグ / 矢印キーで操作'},1200);
+  setTimeout(()=>{const m=$('mode');m.textContent=gyro?'傾き操作 ON（「補正」で今の角度を水平に）':'ドラッグ / 矢印キーで操作';m.classList.add('on');setTimeout(()=>m.classList.remove('on'),4000)},1200);
 }
 function toMenu(){musicStop();$('result').hidden=true;$('pauseOv').hidden=true;paused=false;if(AC&&AC.state!=='running')AC.resume();$('hud').hidden=true;msg.textContent='';
   resetRun();setState('title');$('title').hidden=false}
@@ -969,8 +970,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&ACTIVE.inc
 /* ============ CAMERA ============ */
 const camPos=new V3(0,30,40),camLook=new V3(0,0,-40),tPos=new V3(),tLook=new V3();
 const fwd=new V3(),right=new V3(),tilt=new V3(),qT=new Q(),axis=new V3(),UP=new V3(0,1,0);
-function resize(){const vv=window.visualViewport;const w=Math.round(vv?vv.width:innerWidth),h=Math.round(vv?vv.height:innerHeight);
-  const cv=renderer.domElement;cv.style.width=w+'px';cv.style.height=h+'px';renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?74:(w/h>1.9?52:58);camera.updateProjectionMatrix()}
+let cw=0,ch=0;
+function resize(){const cv=renderer.domElement;const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight;
+  if(w===cw&&h===ch)return;cw=w;ch=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?74:(w/h>1.9?52:58);camera.updateProjectionMatrix()}
 addEventListener('resize',resize);if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 addEventListener('orientationchange',()=>{resize();setTimeout(resize,250);setTimeout(resize,700)});
 document.addEventListener('fullscreenchange',()=>setTimeout(resize,100));document.addEventListener('webkitfullscreenchange',()=>setTimeout(resize,100));
@@ -985,7 +987,7 @@ if(!(document.documentElement.requestFullscreen||document.documentElement.webkit
 let last=performance.now(),acc=0;
 const tI=$('tI'),tD=$('tD'),timeEl=$('time'),gN=$('gN'),lN=$('lN'),sN=$('sN');
 function frame(now){
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame);resize();
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(!paused)update(dt);
   sky.position.copy(camera.position);
