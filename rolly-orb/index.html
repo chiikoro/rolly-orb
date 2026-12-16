@@ -873,7 +873,7 @@ function resolve(c,pen){
   }
   vel.copy(vrel).add(sv);
   if(c.spring&&n.y>.55&&state==='play'&&clock-c.sT>.4){const S=c.spring,T=S.T;c.sT=clock;
-    vel.set((S.to.x-pos.x)/T*1.04,(S.to.y+R+.02-pos.y+.5*G*T*T)/T,(S.to.z-pos.z)/T*1.04);springT=T+.15;springAir=true;grounded=false;c.hit=1;sfx('boing');voice('pi')}
+    vel.set((S.to.x-pos.x)/T*1.04,(S.to.y+R+.02-pos.y+.5*G*T*T)/T,(S.to.z-pos.z)/T*1.04);springT=T+.15;springAir=true;grounded=false;c.hit=1;sfx('spring');voice('pi')}
 }
 function collideBox(c){
   loc.copy(pos).sub(c.pos).applyQuaternion(c.qi);
@@ -1121,24 +1121,26 @@ function speak(txt,pitch,hype){
 }
 let combo=0,comboT=0;
 const MAJ=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28,29,31,33,35,36];
-// recorded sound effects: Kenney.nl audio packs (CC0 / public domain), see sfx/LICENSE-kenney.txt
-const SMP={gem:['gem'],clack:['clack1','clack2','clack3'],boing:['boing'],ready:['ready'],go:['go'],tick:['tick'],hurt:['hurt1','hurt2'],
-  slam:['slam1','slam2'],crunch:['crunch1','crunch2'],thud:['thud'],fall:['fall'],twinkle:['twinkle'],timeup:['timeup'],ko:['ko'],goal:['goal'],allgems:['allgems']};
-const SVOL={gem:.55,clack:.55,boing:.6,ready:.5,go:.6,tick:.45,hurt:.8,slam:.9,crunch:.8,thud:.8,fall:.55,twinkle:.5,timeup:.8,ko:.8,goal:.85,allgems:.8};
+// recorded sound effects: 効果音ラボ (soundeffect-lab.info) + Kenney.nl (CC0), see sfx/CREDITS.txt
+const SMP={gem:['gem'],clack:['clack'],boing:['boing'],spring:['spring'],tick:['tick'],hurt:['hurt'],slam:['slam'],crunch:['crunch1','crunch2'],thud:['thud'],
+  fall:['fall'],twinkle:['twinkle'],timeup:['timeup'],ko:['ko'],goal:['goal'],allgems:['allgems'],splash:['splash'],sizzle:['sizzle'],cheer:['cheer']};
+const SVOL={gem:.5,clack:.5,boing:.6,spring:.65,tick:.45,hurt:.7,slam:.8,crunch:.8,thud:.8,fall:.6,twinkle:.55,timeup:.8,ko:.75,goal:.85,allgems:.8,splash:.7,sizzle:.6,cheer:.6};
+const SDUR={twinkle:2.2,ko:2.4,cheer:3.6,gem:1.2,tick:.35}; // cut long tails (files themselves are left as downloaded)
 const SB={};
 function loadSamples(){for(const k in SMP)SMP[k].forEach((n,i)=>fetch('sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,ng)=>AC.decodeAudioData(a,ok,ng)))
   .then(b=>{(SB[k]=SB[k]||[])[i]=b}).catch(()=>{}))}
 function play(k,v=1,rate=1,when=0){const L=SB[k]&&SB[k].filter(Boolean);if(!L||!L.length)return false;
   const s=AC.createBufferSource();s.buffer=L[Math.random()*L.length|0];s.playbackRate.value=rate;
-  const g=AC.createGain();g.gain.value=(SVOL[k]||.7)*v;s.connect(g);g.connect(sfxG);s.start(AC.currentTime+.005+when);return true}
+  const g=AC.createGain();g.gain.value=(SVOL[k]||.7)*v;s.connect(g);g.connect(sfxG);const d=SDUR[k],t0=AC.currentTime+.005+when;s.start(t0);if(d){g.gain.setValueAtTime(g.gain.value,t0+d-.25);g.gain.linearRampToValueAtTime(0,t0+d);s.stop(t0+d+.02)}return true}
 function sfx(k,v=1){
   if(!AC)return;const t=AC.currentTime+.01,o=sfxG;
-  if(k==='gem'){const st=MAJ[Math.min(Math.max(0,gemsGot-1),MAJ.length-1)];if(play('gem',1,.55*Math.pow(2,st/12))){play('gem',.35,1.1*Math.pow(2,st/12),.04);return}}
+  if(k==='gem'){const st=MAJ[Math.min(Math.max(0,gemsGot-1),MAJ.length-1)];if(play('gem',1,Math.pow(2,st/24)))return}
   else if(k==='clack'){if(play('clack',v,.9+Math.random()*.25))return}
   else if(k==='boing'){if(play('boing',1,.9+Math.random()*.15))return}
+  else if(k==='spring'){if(play('spring'))return;k='boing'}
   else if(k==='crunch'){if(play('crunch')){play('thud',.8);return}}
-  else if(k==='hurt'){if(play('hurt')){play('clack',.6,1.2);return}}
-  else if(k==='slam'){if(play('slam',v,.8+Math.random()*.15)){play('thud',v*.6,.8);return}}
+  
+  else if(k==='slam'){if(play('slam',v,.9+Math.random()*.15))return}
   else if(SMP[k]&&play(k,v))return;
   switch(k){
   case'gem':{ // crystal chime; climbs one step of the major scale with every gem collected
@@ -1270,7 +1272,7 @@ function lavaHit(){
   for(let i=0;i<8;i++)puff(tmp.set(pos.x+(Math.random()-.5)*2,LAVA_Y+.5,pos.z+(Math.random()-.5)*2),0xdddddd,1.5+Math.random(),new V3(0,2+Math.random()*2,0),1.8);
 }
 function win(){
-  setState('goal');tape.visible=false;burst(new V3(pos.x,pos.y+.5,pos.z));musicStop();sfx('goal');voice('yay');say('GOAL!!');speak('Goal!!',1.15,1);
+  setState('goal');tape.visible=false;burst(new V3(pos.x,pos.y+.5,pos.z));musicStop();sfx('goal');sfx('cheer');voice('yay');say('GOAL!!');speak('Goal!!',1.15,1);
   sparkle(tmp.set(pos.x,pos.y+.6,pos.z),0xffe680,24,5);
 }
 function showResult(){
@@ -1595,7 +1597,7 @@ function update(dt){
     else if(pos.y<-3||pos.y<lastGY-7)lose('fall');
     else if(T<=0){T=0;lose('timeup')}
   }else if(state==='goal'){
-    if(!goalUp&&stateT>1.05){goalUp=true;gVy=3;launchY=pos.y;sfx('boing');voice('yay');speak('Woo-hoo!',1.2,1);sparkle(pos,0xffe14a,24,5)}
+    if(!goalUp&&stateT>1.05){goalUp=true;gVy=3;launchY=pos.y;sfx('spring');voice('yay');speak('Woo-hoo!',1.2,1);sparkle(pos,0xffe14a,24,5)}
     if(goalUp){gVy+=20*dt;pos.y+=gVy*dt;vel.set(0,0,0);poco.rotation.y+=dt*(6+gVy*.4);
       if(Math.random()<dt*40)sparkle(tmp.set(pos.x,pos.y-.4,pos.z),[0xffe14a,0xff7ae0,0x7fe0ff][Math.random()*3|0],2,1.5);
       if(stateT>2.3&&stateT-dt<=2.3){burst(new V3(pos.x,pos.y,pos.z));sfx('twinkle')}}
