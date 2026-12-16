@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Rolly Orb</title>
 <meta name="claude:search" content="A 3D tilt-ball platformer: tilt your phone in portrait or landscape (or drag, or use arrow keys) to tilt a floating stage and roll a clear orb carrying a tiny, teary-eyed cream critter with droopy lilac ears to the goal. Two stages: a grassy sky meadow with clouds, islands, a rainbow and balloons, and an advanced volcano stage over a glowing lava sea with spinning discs, crusher blocks and shuttle platforms. Hits, crushes and lava falls play comic effects; original synthesized soundtrack, with an option to load your own music file.">
-<meta name="theme-color" content="#2a8cff">
+<meta name="theme-color" content="#6f9fdc">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -14,7 +14,7 @@ body.lava{--g1:#eafff2;--g2:#3dff9a;--g3:#0a8a4a}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html,body{height:100%;height:100dvh;width:100%;overflow:hidden;background:#8fd0ff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
-body.lava{background:#6a2016}
+html{background:#6f9fdc}html.lava,body.lava{background:#7a2c18}
 body{font-family:'Baloo 2','M PLUS Rounded 1c',system-ui,sans-serif;color:#fff}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .o{-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
@@ -54,7 +54,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 @keyframes pop{0%{transform:translateY(-50%) scale(.2);opacity:0}100%{transform:translateY(-50%) scale(1);opacity:1}}
 #stick{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(19,38,90,.12);pointer-events:none}
 #stick span{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,210,63,.85);border:3px solid var(--ink)}
-.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px);text-align:center;background:radial-gradient(ellipse at 50% 40%,rgba(42,140,255,.12),rgba(19,38,90,.55));overflow:auto}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px);text-align:center;background:radial-gradient(ellipse at 50% 40%,rgba(42,140,255,.12),rgba(19,38,90,.55));overflow:auto}
 .logo{font-weight:800;line-height:.82;font-size:min(20vw,17vh,140px);transform:rotate(-4deg)}
 .logo span{display:block;color:var(--y);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;text-shadow:0 10px 0 var(--ink)}
 .logo span+span{color:#fff;margin-left:.6em}
@@ -78,12 +78,17 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 .panel dd{text-align:right;font-family:'Baloo 2',sans-serif;font-size:24px}
 .panel .score{color:var(--p);font-size:30px}
 .btnrow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
 @media (orientation:landscape) and (max-height:560px){
   .ov{gap:7px;padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
   .logo{font-size:min(15vw,19vh,110px)}.logo span{-webkit-text-stroke:7px var(--ink);text-shadow:0 6px 0 var(--ink)}
   .sub{font-size:16px}.stg{min-height:84px;width:200px}.stg b{font-size:18px}
   .big{min-height:46px;font-size:20px}.how{font-size:12px;line-height:1.45;max-width:640px}.how br{display:none}
   .panel{padding:10px 22px 14px;gap:6px}.panel dl{font-size:16px}.panel dd{font-size:20px}
+}
+@media (orientation:landscape) and (max-height:440px){
+  .ov{gap:5px}.logo{font-size:min(12vw,17vh,80px)}.logo span{-webkit-text-stroke:6px var(--ink);text-shadow:0 4px 0 var(--ink)}
+  .sub,.how{display:none}.stg{min-height:70px}.bgm{padding:6px 14px;font-size:14px}
 }
 </style>
 </head>
@@ -263,7 +268,8 @@ function applyTheme(k){const T=THEMES[k];
   skyU.top.value.set(T.top);skyU.hor.value.set(T.hor);skyU.bot.value.set(T.bot);skyU.sunC.value.set(T.sunC);
   scene.fog.color.set(T.fog);scene.fog.near=T.fn;scene.fog.far=T.ff;lavaU.fogC.value.set(T.fog);
   hemi.color.set(T.hs);hemi.groundColor.set(T.hg);hemi.intensity=T.hi;sun.color.set(T.sc);sun.intensity=T.si;
-  envSky.visible=k==='sky';envLava.visible=k==='lava';document.body.classList.toggle('lava',k==='lava');
+  envSky.visible=k==='sky';envLava.visible=k==='lava';document.body.classList.toggle('lava',k==='lava');document.documentElement.classList.toggle('lava',k==='lava');
+  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=k==='lava'?'#7a2c18':'#6f9fdc';
 }
 
 /* ============ WORLD (tilts around the ball) ============ */
