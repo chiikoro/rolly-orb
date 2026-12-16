@@ -13,10 +13,10 @@
 body.lava{--g1:#eafff2;--g2:#3dff9a;--g3:#0a8a4a}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-html,body{height:100%;overflow:hidden;background:#8fd0ff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+html,body{height:100%;height:100dvh;width:100%;overflow:hidden;background:#8fd0ff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 body.lava{background:#6a2016}
 body{font-family:'Baloo 2','M PLUS Rounded 1c',system-ui,sans-serif;color:#fff}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block}
 .o{-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
 .hud{position:fixed;inset:0;pointer-events:none}
 #time{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 4px);transform:translateX(-50%);text-align:center;line-height:.9}
@@ -96,6 +96,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
   <div id="spd" class="o"><span id="sN">0</span><small> km/h</small></div>
   <div id="mode"></div>
   <div id="btns">
+    <button id="bFull" aria-label="全画面">⛶</button>
     <button id="bCal" aria-label="傾き補正">補正</button>
     <button id="bMute" aria-label="音のオンオフ">♪</button>
     <button id="bPause" aria-label="一時停止">II</button>
@@ -112,6 +113,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
     <button class="stg s0" data-i="0"><b>STAGE 1</b><span>スカイ・ピクニック</span><em>中級 ★★★☆☆</em></button>
     <button class="stg s1" data-i="1"><b>STAGE 2</b><span>マグマ・ラッシュ</span><em>上級 ★★★★★</em></button>
   </div>
+  <button class="bgm" id="bFull2" type="button">⛶ 全画面にする</button>
   <label class="bgm"><input type="file" id="bgmIn" accept="audio/*"><span id="bgmL">♪ 自分のBGMファイルを使う（任意）</span></label>
   <p class="how">スマホを傾けるとステージが傾いてボールが転がる（縦でも横でもOK）。<br>ぶつかるとハートが減るよ。プレス機とマグマには気をつけて…！<br>PC：矢印キー / WASD　・　画面ドラッグでも操作OK</p>
 </div>
@@ -326,9 +328,12 @@ function addCyl(o){
 }
 const bumpMat=new THREE.MeshPhongMaterial({color:0xff3d5a,emissive:0x501020,shininess:80});
 function addBumper(x,y,z){bumpers.push(addCyl({p:[x,y+.45,z],r:.6,hh:.45,mat:bumpMat,bounce:.6}))}
+const spikeGeo=new THREE.ConeGeometry(.13,.42,10),spikeMat=new THREE.MeshPhongMaterial({color:0xc9d2e3,specular:0xffffff,shininess:120,emissive:0x202630});
+function spikes(c,len,depth,h){const n=Math.floor(len/.45);for(let i=0;i<n;i++){const x=-len/2+.225+i*.45;if(Math.abs(x)<.9)continue;
+  for(const sd of[-1,1])for(const yy of[-h*.22,h*.22]){const sp=new THREE.Mesh(spikeGeo,spikeMat);sp.position.set(x,yy,sd*(depth/2+.18));sp.rotation.x=sd*Math.PI/2;sp.castShadow=true;c.mesh.add(sp)}}}
 function addSweeper(x,y,z,len,w){
-  addBox({p:[x,y+.55,z],s:[len,.8,.7],mat:[barTop,barTop,barTop,barTop,hazMat,hazMat],harm:true,
-    move:(c,t)=>{c.mesh.rotation.y=t*w;c.w=w;c.qi.copy(c.quat).invert()}});
+  const c=addBox({p:[x,y+.55,z],s:[len,.8,.7],mat:[barTop,barTop,barTop,barTop,hazMat,hazMat],harm:true,
+    move:(c,t)=>{c.mesh.rotation.y=t*w;c.w=w;c.qi.copy(c.quat).invert()}});spikes(c,len,.7,.8);
   addCyl({p:[x,y+.6,z],r:.75,hh:.6,mat:new THREE.MeshLambertMaterial({color:0x5b33c0})});
 }
 function addDisc(x,y,z,r,w,pal){
@@ -416,7 +421,7 @@ const STAGES=[
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
   addBox({p:[0,-.5,-8.5],s:[1.6,1,10],pal:'basalt'});
   addDisc(0,0,-17.5,4,.7,'rock2');
-  addBox({p:[0,.45,-17.5],s:[7.4,.7,.5],mat:[barTop,barTop,barTop,barTop,hazMat,hazMat],harm:true,move:(c,t)=>{c.mesh.rotation.y=t*.7+Math.PI/2;c.w=.7;c.qi.copy(c.quat).invert()}});
+  spikes(addBox({p:[0,.45,-17.5],s:[7.4,.7,.5],mat:[barTop,barTop,barTop,barTop,hazMat,hazMat],harm:true,move:(c,t)=>{c.mesh.rotation.y=t*.7+Math.PI/2;c.w=.7;c.qi.copy(c.quat).invert()}}),7.4,.5,.7);
   addCyl({p:[0,.5,-17.5],r:.6,hh:.5,mat:new THREE.MeshLambertMaterial({color:0x2a1c1a})});
   addBox({p:[0,-.5,-25.5],s:[1.6,1,8],pal:'basalt'});
   addBox({p:[0,-.5,-37.5],s:[3.2,1,16],pal:'rock'});
@@ -587,7 +592,7 @@ function resolve(c,pen){
     else if(vn<-3&&clock-lastBump>.12){sfx('clack',Math.min(1,-vn/14));lastBump=clock}
     if(vn<-3)squishV-=Math.min(6,-vn*.4);
     if(state==='play'&&!pendHurt){
-      if((c.harm&&vn<-.8)||(vn<-12&&n.y<.55)||(vn<-18))pendHurt=n.clone();
+      if((c.harm&&vn<-.3)||(vn<-12&&n.y<.55)||(vn<-18))pendHurt=n.clone();
     }
   }
   if(n.y>.55){
@@ -643,7 +648,10 @@ function step(dt){
 /* ============ INPUT ============ */
 const inp={x:0,y:0},keys={},touch={on:false,id:null,ox:0,oy:0,x:0,y:0};
 let gyro=null,neutral=null;const RANGE=20*D2R;
-addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;gyro={b:e.beta,g:e.gamma};if(!neutral&&state!=='title')calibrate()});
+let calAt=0,lastAngle=null;
+addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;gyro={b:e.beta,g:e.gamma};
+  const a=sAngle();if(lastAngle!==null&&a!==lastAngle){neutral=null;calAt=performance.now()+450}lastAngle=a;
+  if(!neutral&&state!=='title'&&performance.now()>calAt)calibrate()});
 const sAngle=()=>{const a=(screen.orientation&&screen.orientation.angle!=null)?screen.orientation.angle:(window.orientation||0);return((a%360)+360)%360};
 function gyroRP(){
   const b=gyro.b*D2R,g=gyro.g*D2R;
@@ -653,7 +661,7 @@ function gyroRP(){
   return[Math.atan2(-sx,Math.hypot(sy,uz)),Math.atan2(sy,uz)];
 }
 function calibrate(){if(gyro){const[r,p]=gyroRP();neutral={r,p}}}
-const reCal=()=>setTimeout(calibrate,350);
+const reCal=()=>{neutral=null;calAt=performance.now()+450};
 addEventListener('orientationchange',reCal);if(screen.orientation)screen.orientation.addEventListener('change',reCal);
 const KM={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
 addEventListener('keydown',e=>{if(KM[e.code]){keys[KM[e.code]]=1;e.preventDefault()}if(e.code==='Escape'||e.code==='KeyP')togglePause();
@@ -815,9 +823,18 @@ function voice(k){
   else if(k==='achi'){for(let i=0;i<3;i++)osc('sine',2200,t+i*.13,0,.2,o,{to:1500,glide:.1,dec:.11,vib:30,vd:120})}
   else if(k==='cough'){for(let i=0;i<3;i++){nz(t+i*.22,.09,.22,o,'bandpass',900,2);osc('triangle',380,t+i*.22,0,.06,o,{to:250,glide:.08,dec:.08})}}
 }
-function speak(txt,pitch){
+let annV=null;
+const MALE=['Google UK English Male','Daniel','Alex','Aaron','Arthur','Fred','Rishi','Microsoft Guy','Microsoft Mark','Microsoft David','Microsoft Ryan','Microsoft Andrew','Microsoft Christopher','Microsoft Eric','Microsoft Roger','Microsoft Steffan','Gordon','Oliver','Tom'];
+function pickVoice(){if(!('speechSynthesis' in window))return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;
+  annV=null;for(const nm of MALE){annV=vs.find(v=>v.name.includes(nm));if(annV)break}
+  if(!annV)annV=vs.find(v=>/male|man|guy/i.test(v.name)&&!/female|woman/i.test(v.name))||vs[0]}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+// hype announcer: male voice, fast and punchy, with a crowd-style swell under the big calls
+function speak(txt,pitch,hype){
   if(muted||!('speechSynthesis' in window))return;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';u.rate=1.05;u.pitch=pitch||1.15;u.volume=1;speechSynthesis.speak(u)}catch(e){}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(annV)u.voice=annV;
+    u.rate=hype?1.22:1.12;u.pitch=Math.min(2,(pitch||1)*(annV&&/Male|Daniel|Alex|Fred|Guy|Mark|David|Ryan|Andrew|Eric|Roger|Gordon|Oliver|Tom|Aaron|Arthur|Rishi|Christopher|Steffan/.test(annV.name)?1:.7));u.volume=1;speechSynthesis.speak(u)}catch(e){}
+  if(hype&&AC){const t=AC.currentTime;nz(t,1.2,.14,sfxG,'bandpass',1400,.6,{swell:.12});nz(t,.9,.08,sfxG,'bandpass',2800,.8,{swell:.1})}
 }
 let combo=0,comboT=0;
 const PENTA=[0,2,4,7,9,12,14,16,19,21,24,26,28];
@@ -878,9 +895,9 @@ function setState(s){state=s;stateT=0}
 function begin(full){
   resetRun();$('hud').hidden=false;
   if(full){setState('intro');say(`STAGE ${SI+1}<small>${STAGES[SI].name}</small>`)}
-  else{setState('ready');say('READY?');sfx('ready');speak('Ready?')}
+  else{setState('ready');say('READY?');sfx('ready');speak('Ready?',1.1)}
 }
-function skipIntro(){if(state==='intro'){setState('ready');say('READY?');sfx('ready');speak('Ready?')}}
+function skipIntro(){if(state==='intro'){setState('ready');say('READY?');sfx('ready');speak('Ready?',1.1)}}
 function flash(){const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
 function slam(c){if(state==='title'||state==='result')return;const d=c.pos.distanceTo(pos);if(d<26){sfx('slam',Math.max(.15,1-d/26));if(d<10)shake=Math.max(shake,.25*(1-d/10))}}
 function hurt(nrm){
@@ -888,7 +905,7 @@ function hurt(nrm){
   hp--;hpHud(true);inv=1.8;shake=.45;flash();sfx('hurt');voice('au');faceHold=1;faceHoldK='hurt';cryDrops(4);
   tmp.copy(nrm);tmp.y=0;if(tmp.lengthSq()<1e-4)tmp.set(Math.sin(camYaw),0,Math.cos(camYaw));tmp.normalize();
   vel.addScaledVector(tmp,5);vel.y=Math.max(vel.y,4.5);
-  if(hp<=0){setState('ko');say('ダウン…<small>もう、むり…</small>',1);sfx('ko');voice('sob');speak('Oh no!',.9);duck(.12,.3)}
+  if(hp<=0){setState('ko');say('ダウン…<small>もう、むり…</small>',1);sfx('ko');voice('sob');speak('Oh no!',1.0,1);duck(.12,.3)}
 }
 function crush(c){
   setState('crush');crushC=c;vel.set(0,0,0);pos.y=c.y0-.85+.06;
@@ -898,8 +915,8 @@ function crush(c){
 }
 function lose(kind){
   setState(kind);
-  if(kind==='fall'){say('FALL OUT!',1);sfx('fall');voice('pie');sfx('groan');speak('Fall out!',.95)}
-  else{say('TIME OVER',1);sfx('timeup');voice('sob');vel.set(0,0,0);speak('Time over!',.9)}
+  if(kind==='fall'){say('FALL OUT!',1);sfx('fall');voice('pie');sfx('groan');speak('Fall out!',1.05,1)}
+  else{say('TIME OVER',1);sfx('timeup');voice('sob');vel.set(0,0,0);speak('Time over!',1.0,1)}
   duck(.12,.3);
 }
 function lavaHit(){
@@ -909,7 +926,7 @@ function lavaHit(){
   for(let i=0;i<8;i++)puff(tmp.set(pos.x+(Math.random()-.5)*2,LAVA_Y+.5,pos.z+(Math.random()-.5)*2),0xdddddd,1.5+Math.random(),new V3(0,2+Math.random()*2,0),1.8);
 }
 function win(){
-  setState('goal');tape.visible=false;burst(new V3(pos.x,pos.y+.5,GOAL.z));musicStop();sfx('goal');voice('yay');say('GOAL!!');speak('Goal!',1.3);
+  setState('goal');tape.visible=false;burst(new V3(pos.x,pos.y+.5,GOAL.z));musicStop();sfx('goal');voice('yay');say('GOAL!!');speak('Goal!!',1.15,1);
   sparkle(tmp.set(pos.x,pos.y+.6,pos.z),0xffe680,24,5);
 }
 function showResult(){
@@ -919,7 +936,7 @@ function showResult(){
   $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');
 }
 function gameOver(){$('rT').textContent='GAME OVER';$('rTime').textContent='-';$('rGem').textContent=gemsGot+' / '+gems.length;$('rScore').textContent='0';$('bNext').hidden=true;
-  $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');musicStop();speak('Game over',.8)}
+  $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');musicStop();speak('Game over!',.95,1)}
 function missDone(){lives--;if(lives<=0)gameOver();else begin(false)}
 function startStage(i){
   initAudio();$('title').hidden=true;$('result').hidden=true;if(i!==SI)buildStage(i);lives=3;musicStart();begin(true);
@@ -952,8 +969,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&ACTIVE.inc
 /* ============ CAMERA ============ */
 const camPos=new V3(0,30,40),camLook=new V3(0,0,-40),tPos=new V3(),tLook=new V3();
 const fwd=new V3(),right=new V3(),tilt=new V3(),qT=new Q(),axis=new V3(),UP=new V3(0,1,0);
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?74:(w/h>1.9?52:58);camera.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();
+function resize(){const vv=window.visualViewport;const w=Math.round(vv?vv.width:innerWidth),h=Math.round(vv?vv.height:innerHeight);
+  const cv=renderer.domElement;cv.style.width=w+'px';cv.style.height=h+'px';renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?74:(w/h>1.9?52:58);camera.updateProjectionMatrix()}
+addEventListener('resize',resize);if(window.visualViewport)visualViewport.addEventListener('resize',resize);
+addEventListener('orientationchange',()=>{resize();setTimeout(resize,250);setTimeout(resize,700)});
+document.addEventListener('fullscreenchange',()=>setTimeout(resize,100));document.addEventListener('webkitfullscreenchange',()=>setTimeout(resize,100));
+resize();
+function goFull(){const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
+  if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+  if(f){try{const r=f.call(d,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
+$('bFull').addEventListener('click',()=>{goFull();$('bFull').blur()});$('bFull2').addEventListener('click',goFull);
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){$('bFull').hidden=true;$('bFull2').hidden=true}
 
 /* ============ LOOP ============ */
 let last=performance.now(),acc=0;
@@ -1065,7 +1091,7 @@ function update(dt){
   // ---- state logic ----
   if(state==='intro'){if(stateT>4.2)skipIntro()}
   else if(state==='ready'){
-    if(stateT>1.5){setState('play');say('GO!');sfx('go');speak('Go!',1.25);calibrate();setTimeout(()=>{if(msg.textContent==='GO!')msg.textContent=''},800)}
+    if(stateT>1.5){setState('play');say('GO!');sfx('go');speak('Go!',1.15,1);calibrate();setTimeout(()=>{if(msg.textContent==='GO!')msg.textContent=''},800)}
   }else if(state==='play'){
     T-=dt;
     const s=Math.ceil(T);if(T<=10&&s!==lastTick&&s>0){lastTick=s;sfx('tick')}
