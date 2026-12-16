@@ -510,13 +510,14 @@ const STAGES=[
 {name:'はじめてのおさんぽ',theme:'sky',time:180,song:'sky',diff:'チュートリアル ★☆☆☆☆',
  route:[[0,0,2.5],[0,0,-15],[0,0,-30],[6,0,-36],[12,0,-42],[12,0,-54],[12,0,-72],[12,0,-85],[12,.75,-97],[12,1.5,-107],[22,1.5,-107],[33,1.5,-107]],
  tips:[[0,0,1,4,'スマホを<b>奥に傾ける</b>と前に転がるよ','画面を<b>上にドラッグ</b>すると前に転がるよ'],
-  [0,0,-11,3,'<b>ジェム</b>を集めよう！ 全部取るとスコアボーナス'],
+  [0,0,-7,3,'<b>ジェム</b>を集めよう！ 全部取るとスコアボーナス'],
   [0,0,-22,3,'この先は<b>カーブ</b>。傾きを弱めてゆっくり曲がろう','この先は<b>カーブ</b>。ドラッグを小さくしてゆっくり曲がろう'],
-  [12,0,-45,3,'<b>傾きを戻すとブレーキ</b>。広場で一回止まってみよう','<b>指を離すとブレーキ</b>。広場で一回止まってみよう'],
+  [11,0,-41,3,'<b>傾きを戻すとブレーキ</b>。広場で一回止まってみよう','<b>指を離すとブレーキ</b>。広場で一回止まってみよう'],
   [12,0,-55.5,2.5,'<b>カメラ</b>は画面を左右にスワイプ（または左下の◀▶）で回せるよ','<b>カメラ</b>は左下の<b>◀ ▶</b>ボタンで回せるよ'],
   [12,0,-61.5,3,'赤いのは<b>バンパー</b>。当たると<b>ボヨン！</b>と弾き飛ばされるよ'],
   [12,0,-79,3,'この先は<b>手すりなし</b>！ 落ちないようにまっすぐ進もう'],
   [12,0,-91,3,'<b>坂道</b>は少し強めに傾けて登ろう','<b>坂道</b>は少し大きくドラッグして登ろう'],
+  [12,1.2,-99,2.5,'右に曲がるときは<b>カメラを回す</b>と行き先が見やすい！ 左右スワイプか左下の<b>◀ ▶</b>','右に曲がるときは左下の<b>◀ ▶</b>で<b>カメラを回す</b>と行き先が見やすい！'],
   [12,1.5,-104,3,'右の<b>動く床</b>が、こっちに来て止まるまで待ってから乗ろう'],
   [27.5,1.5,-107,3,'<b>ゴールに飛び込め！</b>']],
  build(){
@@ -871,6 +872,7 @@ function step(dt){
   if(state==='goal')vel.multiplyScalar(1-2.2*dt);
   if(state==='ko')vel.sub(gv).multiplyScalar(1-3*dt).add(gv);
   const sp=vel.length();if(sp>40)vel.multiplyScalar(40/sp);
+  if(grounded&&tipSlow()){const hx=vel.x-groundV.x,hz=vel.z-groundV.z,h=Math.hypot(hx,hz);if(h>5.5){const k=1-Math.min(1,(1-5.5/h)*8*dt);vel.x=groundV.x+hx*k;vel.z=groundV.z+hz*k}}
   pos.addScaledVector(vel,dt);
   grounded=false;
   for(let it=0;it<2;it++)for(const c of cols){c.type==='box'?collideBox(c):collideCyl(c);if(pendCrush)return}
@@ -1146,11 +1148,16 @@ function resetRun(){
 function setState(s){state=s;stateT=0;if(s!=='play')hideTip()}
 let tipsDone=new Set(),tipT=0,lastGY=0,camY=0.5;const fallFrom=new V3(),lastGP=new V3(0,.5,2.5);
 function hideTip(){$('tip').classList.remove('on')}
+let tipQ=[],tipShownAt=-99;
+function showTip(t){const el=$('tip');el.innerHTML=(!(tiltOn&&gyro)&&t[5])?t[5]:t[4];el.classList.remove('on');void el.offsetWidth;el.classList.add('on');tipShownAt=clock;clearTimeout(tipT);tipT=setTimeout(hideTip,8000)}
 function checkTips(){const S=STAGES[SI];if(!S.tips)return;
-  S.tips.forEach((t,i)=>{if(tipsDone.has(i))return;if(Math.hypot(pos.x-t[0],pos.z-t[2])<t[3]&&Math.abs(pos.y-.5-t[1])<2){tipsDone.add(i);
-    const el=$('tip');el.innerHTML=(!(tiltOn&&gyro)&&t[5])?t[5]:t[4];el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(tipT);tipT=setTimeout(hideTip,8000)}})}
+  S.tips.forEach((t,i)=>{if(tipsDone.has(i))return;if(Math.hypot(pos.x-t[0],pos.z-t[2])<t[3]&&Math.abs(pos.y-.5-t[1])<2){tipsDone.add(i);tipQ.push(t)}});
+  // every tip stays up at least 3.5s before the next one replaces it
+  if(tipQ.length&&clock-tipShownAt>2.6)showTip(tipQ.shift())}
+// tutorial: while a fresh tip is on screen, the orb can't go faster than a comfortable reading pace
+function tipSlow(){return STAGES[SI].tips&&state==='play'&&(clock-tipShownAt<2.6||tipQ.length>0)}
 function begin(full){
-  if(full)tipsDone=new Set();resetRun();$('hud').hidden=false;
+  if(full)tipsDone=new Set();tipQ=[];tipShownAt=-99;resetRun();$('hud').hidden=false;
   if(full){setState('intro');say(`STAGE ${SI+1}<small>${STAGES[SI].name}</small>`)}
   else{setState('ready');say('READY?');sfx('ready');speak('Ready?',1.1)}
 }
@@ -1225,7 +1232,7 @@ function showMode(){const m=$('mode');let txt,long=false;
   else if(navigator.maxTouchPoints>0&&(needPerm()||matchMedia('(pointer:coarse)').matches)){txt='傾きセンサーが反応しません。「傾き」ボタンをタップして許可してね';long=true}
   else txt='ドラッグ / 矢印キーで操作';
   m.textContent=txt;m.classList.toggle('warn',long);m.classList.add('on');clearTimeout(modeT);modeT=setTimeout(()=>m.classList.remove('on'),long?7000:3500)}
-function tiltUI(){const b=$('bTilt');b.innerHTML='傾き<small>'+(tiltOn?'ON':'OFF')+'</small>';b.classList.toggle('off',!tiltOn);$('bCal').hidden=!tiltOn;
+function tiltUI(){const b=$('bTilt');b.innerHTML='傾き<small>'+(tiltOn?'ON':'OFF')+'</small>';b.classList.toggle('off',!tiltOn);$('bCal').style.visibility=tiltOn?'':'hidden';
   b.hidden=!(gyro||matchMedia('(pointer:coarse)').matches)}
 tiltUI();
 $('bTilt').addEventListener('click',async()=>{
@@ -1488,7 +1495,7 @@ function update(dt){
 
   // ---- state logic ----
   if(state==='intro'){if(stateT>4.2)skipIntro()}
-  else if(state==='ready'){
+  else if(state==='ready'){checkTips();
     if(stateT>1.5){setState('play');say('GO!');sfx('go');speak('Go!',1.15,1);calibrate();setTimeout(()=>{if(msg.textContent==='GO!')msg.textContent=''},800)}
   }else if(state==='play'){
     T-=dt;checkTips();if(grounded){lastGY=pos.y;lastGP.copy(pos)}
