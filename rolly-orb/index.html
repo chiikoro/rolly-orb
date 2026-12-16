@@ -64,6 +64,10 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 #faceL{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;white-space:nowrap;font:800 13px 'M PLUS Rounded 1c',sans-serif;opacity:0;transition:opacity .2s;-webkit-text-stroke:4px var(--ink)}
 #faceL.on{opacity:1}
 #map{position:absolute;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 8px);width:min(24vw,25vh,128px);height:min(24vw,25vh,128px);border-radius:20%;border:3px solid #fff;background:radial-gradient(circle,rgba(19,38,90,.35),rgba(19,38,90,.6));box-shadow:0 3px 0 var(--ink)}
+#camBtns{position:absolute;left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 62px);display:flex;align-items:center;gap:4px;pointer-events:auto}
+#camBtns span{font:800 11px 'M PLUS Rounded 1c',sans-serif;color:#fff;text-shadow:0 1px 2px #13265a}
+#camBtns button{width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:rgba(19,38,90,.55);color:#fff;font:800 16px sans-serif;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+#camBtns button.on{background:rgba(255,210,63,.8);color:#13265a}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(255,30,60,.65))}
 #flash.on{animation:fl .6s ease-out}
 @keyframes fl{0%{opacity:1}100%{opacity:0}}
@@ -124,6 +128,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
   <div id="faceBox"><canvas id="face" width="160" height="160"></canvas><span id="faceL" class="o"></span></div>
   <canvas id="map" width="240" height="240"></canvas>
   <div id="tr" class="o" hidden><div class="row"><span class="face"></span>×<span id="lN">3</span></div></div>
+  <div id="camBtns"><button id="camL" aria-label="カメラを左に回す">◀</button><span>カメラ</span><button id="camR" aria-label="カメラを右に回す">▶</button></div>
   <div id="spd" class="o"><span id="sN">0</span><small> km/h</small></div>
   <div id="mode"></div>
   <div id="btns">
@@ -510,6 +515,7 @@ const STAGES=[
   [0,0,-11,3,'<b>ジェム</b>を集めよう！ 全部取るとスコアボーナス'],
   [0,0,-22,3,'この先は<b>カーブ</b>。傾きを弱めてゆっくり曲がろう','この先は<b>カーブ</b>。ドラッグを小さくしてゆっくり曲がろう'],
   [12,0,-45,3,'<b>傾きを戻すとブレーキ</b>。広場で一回止まってみよう','<b>指を離すとブレーキ</b>。広場で一回止まってみよう'],
+  [12,0,-55.5,2.5,'<b>カメラ</b>は画面を左右にスワイプ（または左下の◀▶）で回せるよ','<b>カメラ</b>は左下の<b>◀ ▶</b>ボタンで回せるよ'],
   [12,0,-61.5,3,'赤いのは<b>バンパー</b>。当たると<b>ボヨン！</b>と弾き飛ばされるよ'],
   [12,0,-79,3,'この先は<b>手すりなし</b>！ 落ちないようにまっすぐ進もう'],
   [12,0,-91,3,'<b>坂道</b>は少し強めに傾けて登ろう','<b>坂道</b>は少し大きくドラッグして登ろう'],
@@ -894,20 +900,30 @@ const KM={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',Arr
 addEventListener('keydown',e=>{if(KM[e.code]){keys[KM[e.code]]=1;e.preventDefault()}if(e.code==='Escape'||e.code==='KeyP')togglePause();
   if((e.code==='Space'||e.code==='Enter')&&state==='intro')skipIntro()});
 addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=0});
+let camHold=0,camSpin=0;const camK={};
+const tiltLive=()=>tiltOn&&gyro&&neutral;
+for(const[id,d]of[['camL',1],['camR',-1]]){const b=$(id);
+  const on=e=>{e.preventDefault();b.classList.add('on');camSpin=d;camHold=3};const off=()=>{b.classList.remove('on');if(camSpin===d)camSpin=0};
+  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)}
+addEventListener('keydown',e=>{if(e.code==='KeyQ'){camK.q=1;camSpin=1}if(e.code==='KeyE'){camK.e=1;camSpin=-1}});
+addEventListener('keyup',e=>{if(e.code==='KeyQ'){camK.q=0}if(e.code==='KeyE'){camK.e=0}if(!camK.q&&!camK.e&&!document.querySelector('#camBtns .on'))camSpin=0});
 const stick=$('stick'),knob=stick.firstElementChild;
 $('c').addEventListener('pointerdown',e=>{
   if(state==='intro'){skipIntro();return}
   if(touch.on)return;touch.on=true;touch.id=e.pointerId;touch.ox=e.clientX;touch.oy=e.clientY;touch.x=touch.y=0;
+  touch.cam=tiltLive();touch.lx=e.clientX;   // with tilt steering, a swipe turns the camera instead
+  if(touch.cam)return;
   stick.style.left=e.clientX+'px';stick.style.top=e.clientY+'px';stick.hidden=false;knob.style.transform='';
 });
 addEventListener('pointermove',e=>{if(!touch.on||e.pointerId!==touch.id)return;
+  if(touch.cam){camYaw+=(e.clientX-touch.lx)*.009;touch.lx=e.clientX;camHold=3;return}
   let dx=(e.clientX-touch.ox)/55,dy=(e.clientY-touch.oy)/55;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
   touch.x=dx;touch.y=-dy;knob.style.transform=`translate(${dx*36}px,${dy*36}px)`});
 const endT=e=>{if(e.pointerId===touch.id){touch.on=false;touch.id=null;stick.hidden=true}};
 addEventListener('pointerup',endT);addEventListener('pointercancel',endT);
 function readInput(){
   let x=0,y=0;
-  if(touch.on){x=touch.x;y=touch.y}
+  if(touch.on&&!touch.cam){x=touch.x;y=touch.y}
   else if(keys.u||keys.d||keys.l||keys.r){x=(keys.r||0)-(keys.l||0);y=(keys.u||0)-(keys.d||0)}
   else if(tiltOn&&gyro&&neutral){const[r,p]=gyroRP();x=(r-neutral.r)/RANGE;y=-(p-neutral.p)/RANGE}
   let l=Math.hypot(x,y);
@@ -1122,7 +1138,7 @@ function hpHud(pop){[...$('hp').children].forEach((h,i)=>{h.classList.toggle('of
 function resetRun(){
   $('gemC').classList.remove('all');cheerT=0;
   const S=STAGES[SI];
-  pos.set(0,R+.02,2.5);lastGY=.5;lastGP.set(0,.5,2.5);camY=.5;vel.set(0,0,0);springT=0;springAir=false;camYaw=0;lt=0;T=S.time;gemsGot=0;lastTick=99;hp=3;inv=0;shake=0;crushC=null;pendHurt=pendCrush=null;twinkled=false;combo=0;
+  camHold=0;camSpin=0;pos.set(0,R+.02,2.5);lastGY=.5;lastGP.set(0,.5,2.5);camY=.5;vel.set(0,0,0);springT=0;springAir=false;camYaw=0;lt=0;T=S.time;gemsGot=0;lastTick=99;hp=3;inv=0;shake=0;crushC=null;pendHurt=pendCrush=null;twinkled=false;combo=0;
   world.quaternion.identity();shell.quaternion.identity();shell.visible=true;ballG.visible=true;
   poco.rotation.set(0,0,0);poco.scale.set(1,1,1);poco.position.set(0,-.17,0);poco.visible=true;goalUp=false;gVy=0;
   if(charred){charred=false;setChar(false)}
@@ -1509,7 +1525,8 @@ function update(dt){
     camPos.lerp(tPos,ease(5,dt));camLook.lerp(tLook,ease(6,dt));
   }else if(state==='ready'||state==='play'){
     // turn toward the direction of travel, but never swing round when rolling back toward the camera
-    if(hv>1.2&&state==='play'){const ty=Math.atan2(-vel.x,-vel.z),d=angD(ty,camYaw),fw=Math.abs(d)<1.75?1:0;
+    camHold-=dt;if(camSpin&&state==='play'){camYaw+=camSpin*2.3*dt;camHold=3}
+    if(hv>1.2&&state==='play'&&camHold<=0){const ty=Math.atan2(-vel.x,-vel.z),d=angD(ty,camYaw),fw=Math.abs(d)<1.75?1:0;
       camYaw+=d*fw*ease(1.5*Math.min(1,(hv-1)/6),dt)}
     camY+=(Math.max(pos.y,grounded?-99:lastGY-1)-camY)*ease(grounded?5:1.8,dt);if(camY<pos.y-1.5)camY=pos.y-1.5;
     const cd=5.4+Math.min(1.6,hv*.07),ch=2.35+Math.min(.9,hv*.04);
