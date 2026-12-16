@@ -1,0 +1,31 @@
+# Working on this repository (for any AI coding assistant: Claude, Gemini, Codex …)
+
+This file is the shared brief. `CLAUDE.md` and `GEMINI.md` only point here, so keep everything in this one file.
+
+## The game: なんかちいさくてころがるやつ (ちいころ)
+- Everything is in `rolly-orb/`. It is a single-file browser game: `rolly-orb/index.html` (Three.js r128 from cdnjs, no build step).
+- Live at https://koukou2004sei-dot.github.io/igaku-tokeigaku/rolly-orb/ (GitHub Pages deploys `master` automatically).
+- The owner plays on an iPhone, mostly in portrait, with tilt controls, and writes feedback in Japanese. Answer in Japanese.
+
+## Map of index.html (search for these names)
+- `STAGES=[` holds the 6 stages. Each stage has `route` (camera intro / minimap), `build()` and, in the tutorial, `tips` (lessons).
+  - Lesson format: `[x, y, z, radius, tiltText, dragText|null, targets, condition?]`. A lesson freezes the game until the player taps.
+    `targets` can be `'ball'`, `'gems'`, a CSS selector of a HUD part (`'#camBtns'`, `'#hp'`, `'#gemC'`), or a world point `[x,y,z]`.
+- Course helpers: `road`, `path`, `arc`, `rail`, `belt`, `addSpring`, `addLift`, `addOrbit`, `addCross`, `spinBar`, `addSweeper`, `addDisc`, `addStomp`, `addBumper`, `gemsAt`, `addGoal`.
+- Character: the 3D body is built after `CHIIKORO`; its face texture is drawn in `drawFace(k)`. The HUD icon is drawn in `portrait(k,t)`. **When you change the character, change both** so the icon matches.
+- Sound: `sfx(k)` plays recorded files from `rolly-orb/sfx/` (list in `SMP`, volumes in `SVOL`) and falls back to synthesized sound if a file is missing.
+
+## Rules
+- Make original content only (no copying other games' names, characters or art).
+- Sound files: only use sources whose terms allow use inside a game, and keep their licence/credit notes in `rolly-orb/sfx/`. Never hotlink.
+- Keep it working on iPhone Safari: mp3 audio (not ogg), touch + tilt controls, portrait and landscape layouts.
+
+## How to check a change
+There are no unit tests. Open the page in a headless browser (Playwright + Chromium), start a stage by clicking `.stg[data-i="N"]`, and look at a screenshot.
+Check portrait (390×800) and landscape (844×390), and look for page errors in the console.
+
+## How to share work between assistants
+1. Before starting, pull the latest `master`.
+2. Work on your own branch (e.g. `gemini/<topic>` or `claude/<topic>`). Keep commits small, with a clear message about what changed and why.
+3. Merge to `master` only when the change works. `master` is what is live.
+4. Write anything the next assistant needs to know in this file, not in chat.
