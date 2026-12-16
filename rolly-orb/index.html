@@ -37,11 +37,13 @@ body{font-family:'Baloo 2','M PLUS Rounded 1c',system-ui,sans-serif;color:#fff}
 .row{display:flex;align-items:center;gap:6px}
 .gem{width:.8em;height:.8em;background:linear-gradient(135deg,var(--g1),var(--g2) 55%,var(--g3));transform:rotate(45deg);border:3px solid var(--ink);border-radius:3px;margin-right:4px}
 #gemC.bump .gem{animation:gb .35s}
+#gemC.all{color:#ffd23f;animation:rb 1s linear infinite}
+@keyframes rb{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(360deg)}}
 @keyframes gb{50%{transform:rotate(45deg) scale(1.5)}}
 .face{position:relative;width:1.1em;height:.92em;border-radius:50% 50% 46% 46%;background:radial-gradient(ellipse at 33% 52%,#1e1b2e 0 8%,transparent 9%),radial-gradient(ellipse at 67% 52%,#1e1b2e 0 8%,transparent 9%),radial-gradient(ellipse at 20% 70%,#ffb3c8 0 10%,transparent 11%),radial-gradient(ellipse at 80% 70%,#ffb3c8 0 10%,transparent 11%),#fffdf7;border:3px solid var(--ink)}
 #hp{display:flex;gap:3px}
-#hp span{width:.9em;height:.82em;background:#ff4d6d;border:3px solid var(--ink);border-radius:50% 50% 45% 45%/60% 60% 40% 40%;clip-path:polygon(50% 100%,0 38%,0 0,100% 0,100% 38%);transition:transform .25s,opacity .25s}
-#hp span.off{background:#4b5878;transform:scale(.75);opacity:.7}
+#hp span{width:1.05em;height:1em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.4 17.4 2.2 13.6 2.2 9 2.2 6 4.5 3.8 7.3 3.8c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 2.8 0 5.1 2.2 5.1 5.2 0 4.6-4.2 8.4-9.8 12.2z' fill='%23ff4d6d' stroke='%2313265a' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cellipse cx='7.4' cy='8.4' rx='2' ry='1.3' fill='white' opacity='.7' transform='rotate(-35 7.4 8.4)'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .25s,opacity .25s}
+#hp span.off{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.4 17.4 2.2 13.6 2.2 9 2.2 6 4.5 3.8 7.3 3.8c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 2.8 0 5.1 2.2 5.1 5.2 0 4.6-4.2 8.4-9.8 12.2z' fill='%234b5878' stroke='%2313265a' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cellipse cx='7.4' cy='8.4' rx='2' ry='1.3' fill='white' opacity='.7' transform='rotate(-35 7.4 8.4)'/%3E%3C/svg%3E");transform:scale(.75);opacity:.7}
 #hp span.pop{animation:hpop .5s}
 @keyframes hpop{0%{transform:scale(1.6) rotate(-20deg)}100%{transform:scale(.75)}}
 #spd{position:absolute;left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px);font-size:min(7vw,8vh,40px);font-weight:800;line-height:1}
@@ -1062,12 +1064,12 @@ function speak(txt,pitch,hype){
   if(hype&&AC){const t=AC.currentTime;nz(t,1.2,.14,sfxG,'bandpass',1400,.6,{swell:.12});nz(t,.9,.08,sfxG,'bandpass',2800,.8,{swell:.1})}
 }
 let combo=0,comboT=0;
-const PENTA=[0,2,4,7,9,12,14,16,19,21,24,26,28];
+const MAJ=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28,29,31,33,35,36];
 function sfx(k,v=1){
   if(!AC)return;const t=AC.currentTime+.01,o=sfxG;
   switch(k){
-  case'gem':{ // crystal chime; pitch climbs with quick successive pickups
-    const b=84+PENTA[Math.min(combo,PENTA.length-1)];
+  case'gem':{ // crystal chime; climbs one step of the major scale with every gem collected
+    const b=74+MAJ[Math.min(Math.max(0,gemsGot-1),MAJ.length-1)];
     osc('sine',mf(b-12),t,0,.18,o,{to:mf(b),glide:.04,dec:.06});
     [0,7,12].forEach((iv,i)=>{osc('sine',mf(b+iv),t+.035*i,0,.16,o,{dec:.55,send:verb});osc('triangle',mf(b+iv)*2.01,t+.035*i,0,.04,o,{dec:.3,send:verb})});
     for(let i=0;i<5;i++)osc('sine',mf(b+24)+Math.random()*900,t+.08+i*.045,0,.03,o,{dec:.12,send:verb});
@@ -1088,6 +1090,11 @@ function sfx(k,v=1){
   case'sizzle':nz(t,2,.2,o,'highpass',4000,.7,{swell:.15});break;
   case'timeup':osc('sawtooth',196,t,.7,.12,o,{lp:1200,rel:.2});osc('sawtooth',185,t,.7,.12,o,{lp:1200,rel:.2});break;
   case'ko':for(let i=0;i<5;i++)osc('triangle',mf(79-i*3),t+i*.13,.12,.12,o,{rel:.08});break;
+  case'allgems':{ // rising arpeggio into a big sparkling chord
+    [0,4,7,12,16,19,24].forEach((iv,i)=>{osc('triangle',mf(74+iv),t+i*.07,0,.16,o,{dec:.25,send:verb});osc('sine',mf(86+iv),t+i*.07,0,.06,o,{dec:.2,send:verb})});
+    [0,4,7,12,16].forEach(iv=>{osc('sawtooth',mf(62+iv),t+.5,.9,.06,o,{lp:2400,rel:.6,send:verb});osc('sine',mf(86+iv),t+.5,.9,.1,o,{rel:.8,send:verb})});
+    for(let i=0;i<14;i++)osc('sine',mf(98)+Math.random()*1800,t+.5+i*.05,0,.035,o,{dec:.15,send:verb});
+    nz(t+.5,.6,.12,o,'bandpass',8000,1.5);break}
   case'goal':{
     nz(t,.12,.5,o,'highpass',3000);osc('sine',500,t,0,.25,o,{to:2600,glide:.3,dec:.35});
     nz(t+.05,3.2,.26,o,'bandpass',1500,.6,{swell:.35});nz(t+.05,3.2,.14,o,'bandpass',3200,.8,{swell:.5});
@@ -1105,9 +1112,15 @@ $('bgmIn').addEventListener('change',async e=>{
 /* ============ GAME STATE ============ */
 let state='title',stateT=0,lt=0,T=60,lives=3,hp=3,inv=0,gemsGot=0,paused=false,camYaw=0,lastTick=99,shake=0,crushC=null,faceHold=0,faceHoldK='',twinkled=false,lavaVy=0,lavaPhase=0;
 const msg=$('msg');
+let cheerT=0;
+function allGems(){sfx('allgems');voice('yay');say('ALL GEMS!!<small>ジェム ぜんぶゲット！</small>');speak('Perfect!',1.2,1);cheerT=2.5;
+  burst(new V3(pos.x,pos.y+.5,pos.z));
+  for(let i=0;i<36;i++){const a=i/36*Math.PI*2;spawn(sprite([0xff5a5a,0xffa04a,0xffe45a,0x6fdc6a,0x5ab4ff,0xc77aff][i%6],.45),tmp.set(pos.x,pos.y+.3,pos.z),new V3(Math.cos(a)*6,2.5,Math.sin(a)*6),1.1,2,{fade:1,drag:1.5})}
+  const gc=$('gemC');gc.classList.add('all')}
 function say(html,sad){msg.innerHTML=html;msg.classList.remove('pop');msg.classList.toggle('sad',!!sad);void msg.offsetWidth;msg.classList.add('pop')}
 function hpHud(pop){[...$('hp').children].forEach((h,i)=>{h.classList.toggle('off',i>=hp);h.classList.remove('pop');if(pop&&i===hp){void h.offsetWidth;h.classList.add('pop')}})}
 function resetRun(){
+  $('gemC').classList.remove('all');cheerT=0;
   const S=STAGES[SI];
   pos.set(0,R+.02,2.5);lastGY=.5;lastGP.set(0,.5,2.5);camY=.5;vel.set(0,0,0);springT=0;springAir=false;camYaw=0;lt=0;T=S.time;gemsGot=0;lastTick=99;hp=3;inv=0;shake=0;crushC=null;pendHurt=pendCrush=null;twinkled=false;combo=0;
   world.quaternion.identity();shell.quaternion.identity();shell.visible=true;ballG.visible=true;
@@ -1327,12 +1340,12 @@ function drawMap(){
 }
 const GEMCSS={sky:'#3ad8ff',dusk:'#ff7ae0',night:'#ffd84a',lava:'#3dff9a'};
 let hudAcc=0,pKey='';
-function hudTick(dt,hv){hudAcc+=dt;if(hudAcc<.05)return;hudAcc=0;
+function hudTick(dt,hv){cheerT-=dt;hudAcc+=dt;if(hudAcc<.05)return;hudAcc=0;
   shell.getWorldQuaternion(shQ);camQi.copy(camera.quaternion).invert();shQ.premultiply(camQi);ballOn=shell.visible&&ballG.visible;
   let k='norm';
   if(state==='lava')k='hot';else if(state==='crush')k='flat';else if(state==='ko')k='dizzy';
   else if(state==='fall'||state==='timeup')k='scared';else if(state==='goal'||state==='result')k='happy';
-  else if(inv>0||faceHold>0)k='hurt';else if(state==='play'&&T<=10)k='panic';else if(hv>8)k='fast';
+  else if(cheerT>0&&state==='play')k='happy';else if(inv>0||faceHold>0)k='hurt';else if(state==='play'&&T<=10)k='panic';else if(hv>8)k='fast';
   portrait(k,clock);if(k!==pKey){pKey=k;const l=$('faceL');l.textContent=PLBL[k];l.classList.toggle('on',!!PLBL[k])}
   if(!$('hud').hidden)drawMap();
 }
@@ -1468,7 +1481,8 @@ function update(dt){
     const s=Math.ceil(T);if(T<=10&&s!==lastTick&&s>0){lastTick=s;sfx('tick')}
     for(const g of gems)if(!g.got&&g.g.position.distanceToSquared(pos)<.72){g.got=true;gemsGot++;sfx('gem');combo++;comboT=1.6;
       sparkle(g.g.position,GEMC[STAGES[SI].theme][2],14);sparkle(g.g.position,0xffffff,6,2);
-      const gc=$('gemC');gc.classList.remove('bump');void gc.offsetWidth;gc.classList.add('bump')}
+      const gc=$('gemC');gc.classList.remove('bump');void gc.offsetWidth;gc.classList.add('bump');
+      if(gemsGot===gems.length)allGems()}
     const gx=pos.x-GOAL.x,gz=pos.z-GOAL.z,gc=Math.cos(GOAL.yaw),gs=Math.sin(GOAL.yaw),glx=gx*gc-gz*gs,glz=gx*gs+gz*gc;
     if(glz<=0&&glz>-1.2&&Math.abs(glx)<2.05&&pos.y>GOAL.y-.1&&pos.y<GOAL.y+3.5)win();
     else if(pos.y<-3||pos.y<lastGY-7)lose('fall');
