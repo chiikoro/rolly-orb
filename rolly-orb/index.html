@@ -59,6 +59,23 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 #tip{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 21%);transform:translate(-50%,-10px);max-width:min(92vw,560px);padding:10px 18px;border-radius:18px;background:rgba(19,38,90,.78);border:3px solid #fff;color:#fff;font:800 clamp(15px,4.2vw,20px) 'M PLUS Rounded 1c',sans-serif;line-height:1.45;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s}
 #tip.on{opacity:1;transform:translate(-50%,0)}
 #tip b{color:#ffd23f}
+#lsDim{position:fixed;inset:0;background:rgba(10,20,55,.38)}
+#lesson{position:fixed;inset:0;z-index:40;cursor:pointer;touch-action:none}
+#lsCard{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 150px);transform:translateX(-50%);width:min(90vw,520px);background:#fff;color:var(--ink);border:4px solid var(--ink);border-radius:22px;padding:10px 16px 8px;box-shadow:0 7px 0 var(--ink);text-align:center;font:800 clamp(15px,4.3vw,20px)/1.5 'M PLUS Rounded 1c',sans-serif;animation:lsIn .35s cubic-bezier(.2,1.5,.4,1)}
+#lsCard b{color:#ff4f8b}
+.lsHd{display:inline-block;margin:-26px 0 4px;padding:2px 12px;border-radius:999px;background:#ffd23f;border:3px solid var(--ink);font-size:.7em}
+.lsNx{margin-top:4px;font-size:.68em;color:#5a6a9a;animation:lsBl 1s steps(2) infinite}
+#lsCard.low{top:auto;bottom:calc(env(safe-area-inset-bottom) + 120px)}
+@keyframes lsIn{0%{transform:translateX(-50%) scale(.6);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+@keyframes lsBl{50%{opacity:.25}}
+.lsRing{position:absolute;border:4px solid #ffe14a;box-shadow:0 0 0 3px rgba(19,38,90,.6),0 0 22px 6px rgba(255,225,74,.85),inset 0 0 14px rgba(255,225,74,.6);animation:lsP .9s ease-in-out infinite;pointer-events:none}
+@keyframes lsP{50%{transform:scale(1.12)}}
+.lsFinger{position:absolute;width:44px;font-size:40px;line-height:1;text-align:center;filter:drop-shadow(0 3px 0 rgba(19,38,90,.7));animation:lsF .7s ease-in-out infinite alternate;pointer-events:none}
+.lsFinger.up{animation-name:lsFu}
+@keyframes lsF{to{transform:translateY(10px)}}@keyframes lsFu{to{transform:translateY(-10px)}}
+.lsGlow{animation:lsG .9s ease-in-out infinite}
+@keyframes lsG{50%{filter:drop-shadow(0 0 10px #ffe14a) brightness(1.35)}}
+@media (orientation:landscape) and (max-height:560px){#lsCard{top:calc(env(safe-area-inset-top) + 10px);width:min(58vw,540px);font-size:15px;line-height:1.4}#lsCard.low{top:auto;bottom:calc(env(safe-area-inset-bottom) + 6px)}}
 #faceBox{position:absolute;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 18px + min(5.5vw,6.5vh,32px)*2.4);width:min(18vw,17vh,78px);aspect-ratio:1}
 #face{width:100%;height:100%;border-radius:22%;border:3px solid #fff;box-shadow:0 3px 0 var(--ink)}
 #faceL{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;white-space:nowrap;font:800 13px 'M PLUS Rounded 1c',sans-serif;opacity:0;transition:opacity .2s;-webkit-text-stroke:4px var(--ink)}
@@ -138,6 +155,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 <body>
 <canvas id="c"></canvas>
 
+<div id="lsDim" hidden></div>
 <div class="hud" id="hud" hidden>
   <div id="time" class="o"><small class="o">TIME</small><b id="tI">60</b><i id="tD">.00</i></div>
   <div id="tl" class="o"><div class="row" id="gemC"><span class="gem"></span><span id="gN">0</span><span>/</span><span id="gT">0</span></div><div id="hp"><span></span><span></span><span></span></div></div>
@@ -160,6 +178,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 <div id="msg"></div>
 <div id="stick" hidden><span></span></div>
 
+<div id="lesson" hidden><div id="lsCard"><div class="lsHd">ちいころの おさんぽメモ</div><p id="lsTxt"></p><div class="lsNx">タップしてつづける ▶</div></div></div>
 <div id="title" class="ov">
   <div class="logo" aria-label="なんかちいさくてころがるやつ"><div class="lrow r1"><span class="nk">なんか…</span></div><div class="lrow r2"><span class="l2"><i style="--r:-5deg;--d:0.00s">ち</i><i style="--r:3deg;--d:0.11s">い</i><i style="--r:-2deg;--d:0.22s">さ</i><i style="--r:4deg;--d:0.33s">く</i><i style="--r:-3deg;--d:0.44s">て</i></span><canvas id="tOrb" width="160" height="160"></canvas></div><div class="lrow r3"><span class="l3"><i style="--r:-4deg;--d:0.00s;color:#fff04a">こ</i><i style="--r:3deg;--d:0.11s;color:#ffe03c">ろ</i><i style="--r:-3deg;--d:0.22s;color:#ffcf34">が</i><i style="--r:4deg;--d:0.33s;color:#ffbd2e">る</i><i style="--r:-2deg;--d:0.44s;color:#ffa82c">や</i><i style="--r:5deg;--d:0.55s;color:#ff942e">つ</i></span></div><div class="spark s1">✦</div><div class="spark s2">✦</div><div class="spark s3">✧</div></div>
   <div class="stages" id="stgs"></div>
@@ -521,26 +540,28 @@ function spinBar(x,y,z,len,w,ph){
 /* ---------- STAGES ---------- */
 const STAGES=[
 {name:'はじめてのおさんぽ',theme:'sky',time:180,song:'sky',diff:'チュートリアル ★☆☆☆☆',
- route:[[0,0,2.5],[0,0,-15],[0,0,-30],[6,0,-36],[12,0,-42],[12,0,-54],[12,0,-72],[12,0,-85],[12,.75,-97],[12,1.5,-107],[22,1.5,-107],[33,1.5,-107]],
- tips:[[0,0,1,4,'スマホを<b>奥に傾ける</b>と前に転がるよ','画面を<b>上にドラッグ</b>すると前に転がるよ'],
-  [0,0,-7,3,'<b>ジェム</b>を集めよう！ 全部取るとスコアボーナス'],
-  [0,0,-22,3,'この先は<b>カーブ</b>。傾きを弱めてゆっくり曲がろう','この先は<b>カーブ</b>。ドラッグを小さくしてゆっくり曲がろう'],
-  [11,0,-41,3,'<b>傾きを戻すとブレーキ</b>。広場で一回止まってみよう','<b>指を離すとブレーキ</b>。広場で一回止まってみよう'],
-  [12,0,-55.5,2.5,'<b>カメラ</b>は画面を左右にスワイプ（または左下の◀▶）で回せるよ','<b>カメラ</b>は左下の<b>◀ ▶</b>ボタンで回せるよ'],
-  [12,0,-61.5,3,'赤いのは<b>バンパー</b>。当たると<b>ボヨン！</b>と弾き飛ばされるよ'],
-  [12,0,-79,3,'この先は<b>手すりなし</b>！ 落ちないようにまっすぐ進もう'],
-  [12,0,-91,3,'<b>坂道</b>は少し強めに傾けて登ろう','<b>坂道</b>は少し大きくドラッグして登ろう'],
-  [12,1.2,-99,2.5,'右に曲がるときは<b>カメラを回す</b>と行き先が見やすい！ 左右スワイプか左下の<b>◀ ▶</b>','右に曲がるときは左下の<b>◀ ▶</b>で<b>カメラを回す</b>と行き先が見やすい！'],
-  [12,1.5,-104,3,'右の<b>動く床</b>が、こっちに来て止まるまで待ってから乗ろう'],
-  [27.5,1.5,-107,3,'<b>ゴールに飛び込め！</b>']],
+ route:[[0,0,2.5],[0,0,-15],[0,0,-30],[6,0,-36],[12,0,-42],[12,0,-54],[12,0,-72],[12,0,-86],[12,0,-99],[12,.75,-111],[12,1.5,-121],[22,1.5,-121],[33,1.5,-121]],
+ // lessons: [x,y,z,radius, tilt text, drag text (null = same), highlight targets]
+ // targets: 'ball', 'gems' (nearest gems), a CSS selector for a HUD part, or a world point [x,y,z]
+ tips:[[0,0,1,4,'スマホを<b>奥に傾ける</b>と、ちいころが<b>前に転がる</b>よ','画面を<b>上にドラッグ</b>すると、ちいころが<b>前に転がる</b>よ',['ball']],
+  [0,0,-22,3,'この先は<b>カーブ</b>。傾きを弱めて、ゆっくり曲がろう','この先は<b>カーブ</b>。ドラッグを小さくして、ゆっくり曲がろう',[[2.4,0,-35]]],
+  [10.6,0,-40.5,3,'<b>傾きを戻すとブレーキ</b>！ この先の広場で、一回止まってみよう','<b>指を離すとブレーキ</b>！ この先の広場で、一回止まってみよう',[[12,0,-54]]],
+  [12,0,-48.6,2.4,'キラキラ光るのが<b>ジェム</b>。転がって触れると取れるよ！<br>左上の数字が集めた数。<b>全部集める</b>とごほうびがあるよ',null,['gems','#gemC']],
+  [12,0,-56.5,2.6,'<b>カメラ</b>は画面を<b>左右にスワイプ</b>するか、左下の<b>◀ ▶</b>で回せるよ','<b>カメラ</b>は左下の<b>◀ ▶</b>ボタンで回せるよ',['#camBtns']],
+  [12,0,-61.5,3,'赤いのは<b>バンパー</b>。当たると<b>ボヨン！</b>と弾き飛ばされるよ',null,[[10,.6,-70.5],[14,.6,-70.5],[12,.6,-74]]],
+  [12,0,-80.2,2.4,'<b>トゲ</b>に当たると、左上の<b>ハート</b>が1つ減っちゃう。全部なくなると<b>ダウン</b>！<br>回るトゲの<b>外側</b>を通り抜けよう',null,[[12,.8,-86],'#hp']],
+  [12,0,-93,3,'この先は<b>手すりなし</b>！ 落ちないように、まっすぐ進もう',null,[[12,0,-100]]],
+  [12,0,-105,3,'<b>坂道</b>は少し強めに傾けて登ろう','<b>坂道</b>は少し大きくドラッグして登ろう',[[12,1.5,-116]]],
+  [12,1.5,-117.6,2.4,'この先は<b>右に曲がる</b>よ。<b>カメラを回す</b>と行き先が見やすい！',null,['#camBtns',[22,1.5,-121]]],
+  [12,1.5,-119.5,3.2,'右の<b>動く床</b>が、こっちに来て<b>止まるまで待って</b>から乗ろう',null,[[19,1.5,-121]]],
+  [27.5,1.5,-121,3,'あとは<b>ゴール</b>に飛び込むだけ！',null,[[34.5,2,-121]]]],
  build(){
   const fence=(a,b)=>road([a[0],a[1]+.42,a[2]],[b[0],b[1]+.42,b[2]],.3,null,{th:.8,vy:0,box:{mat:[railP,railP,railW,railW,railP,railP],mc:'#ff8ab8'}});
   addBox({p:[0,-.5,0],s:[8,1,8],pal:'meadow'});
-  // long straight with rails: time to read the first tips
   path([[0,0,-4],[0,0,-30.2]],4,'grass2',{rail:'LR'});
   // gentle S-bend with rails
   path([[0,0,-30],...arc(6,-30,6,180,270,6,0).slice(1),...arc(6,-42,6,90,0,6,0).slice(1),[12,0,-48.2]],3.6,'grass',{rail:'LR'});
-  // brake plaza
+  // brake + gem plaza
   addBox({p:[12,-.5,-54],s:[10,1,12],pal:'meadow'});
   fence([7.15,0,-48.5],[7.15,0,-59.5]);fence([16.85,0,-48.5],[16.85,0,-59.5]);
   path([[12,0,-59.8],[12,0,-66.2]],3.4,'grass2',{rail:'LR'});
@@ -548,20 +569,24 @@ const STAGES=[
   addBox({p:[12,-.5,-72],s:[10,1,12],pal:'grass'});
   fence([7.15,0,-66.5],[7.15,0,-77.5]);fence([16.85,0,-66.5],[16.85,0,-77.5]);
   addBumper(10,0,-70.5);addBumper(14,0,-70.5);addBumper(12,0,-74);
+  path([[12,0,-77.8],[12,0,-80.2]],3.4,'grass2',{rail:'LR'});
+  // spike plaza: a slow spinning bar with a safe lane round the outside
+  addBox({p:[12,-.5,-86],s:[10,1,12],pal:'meadow'});
+  fence([7.15,0,-80.5],[7.15,0,-91.5]);fence([16.85,0,-80.5],[16.85,0,-91.5]);
+  spinBar(12,0,-86,6.2,.5,Math.PI/2);
   // no rails
-  road([12,0,-77.8],[12,0,-92.2],3.2,'grass2');
+  road([12,0,-91.8],[12,0,-106.2],3.2,'grass2');
   // slope up, then a walled plaza so you can't roll straight off
-  path([[12,0,-92],[12,1.5,-102.2]],3.2,'mint',{rail:'LR'});
-  addBox({p:[12,1,-107],s:[10,1,10],pal:'meadow'});
-  fence([7,1.5,-111.85],[17,1.5,-111.85]);fence([7.15,1.5,-102],[7.15,1.5,-112]);
-  fence([16.85,1.5,-102],[16.85,1.5,-104.6]);fence([16.85,1.5,-109.4],[16.85,1.5,-112]);
+  path([[12,0,-106],[12,1.5,-116.2]],3.2,'mint',{rail:'LR'});
+  addBox({p:[12,1,-121],s:[10,1,10],pal:'meadow'});
+  fence([7,1.5,-125.85],[17,1.5,-125.85]);fence([7.15,1.5,-116],[7.15,1.5,-126]);
+  fence([16.85,1.5,-116],[16.85,1.5,-118.6]);fence([16.85,1.5,-123.4],[16.85,1.5,-126]);
   // ferry across to the goal
   const MW=Math.PI*2/9;
-  addBox({p:[19,1.2,-107],s:[4,.6,4],pal:'mint',move:(c,t)=>{const k=1.45*Math.cos(t*MW);c.pos.x=22-3*clamp(k,-1,1);c.lin.set(Math.abs(k)<1?3*1.45*MW*Math.sin(t*MW):0,0,0)}});
-  addBox({p:[32,1,-107],s:[10,1,8],pal:'goal'});
-  addGoal(34.5,1.5,-107,-Math.PI/2);
-  gemsAt([[0,0,-8],[0,0,-14],[0,0,-20],[0,0,-26],[1.76,0,-34.24],[6,0,-36],[10.24,0,-37.76],[12,0,-44],
-   [9,0,-56],[15,0,-56],[9,0,-75.5],[15,0,-75.5],[12,0,-83],[12,0,-88],[12,.75,-97],[10,1.5,-109.5],[22,1.5,-107]]);
+  addBox({p:[19,1.2,-121],s:[4,.6,4],pal:'mint',move:(c,t)=>{const k=1.45*Math.cos(t*MW);c.pos.x=22-3*clamp(k,-1,1);c.lin.set(Math.abs(k)<1?3*1.45*MW*Math.sin(t*MW):0,0,0)}});
+  addBox({p:[32,1,-121],s:[10,1,8],pal:'goal'});
+  addGoal(34.5,1.5,-121,-Math.PI/2);
+  gemsAt([[9.5,0,-55],[14.5,0,-55],[12,0,-58],[12,0,-63],[9,0,-75.5],[15,0,-75.5],[12,0,-97],[12,0,-102],[12,.75,-111],[10,1.5,-123.5],[22,1.5,-121],[29,1.5,-121]]);
  }},
 {name:'スカイ・ピクニック',theme:'sky',time:60,song:'sky',diff:'初級 ★★☆☆☆',
  route:[[0,0,2.5],[0,0,-6],[-3,0,-11],[0,0,-18],[0,0,-25],[0,.75,-37],[0,1.5,-46],[0,1.5,-55],[0,1.5,-65],[-5,1.5,-72],[-4,1.5,-77],[0,1.5,-84]],
@@ -885,7 +910,6 @@ function step(dt){
   if(state==='goal')vel.multiplyScalar(1-2.2*dt);
   if(state==='ko')vel.sub(gv).multiplyScalar(1-3*dt).add(gv);
   const sp=vel.length();if(sp>40)vel.multiplyScalar(40/sp);
-  if(grounded&&tipSlow()){const hx=vel.x-groundV.x,hz=vel.z-groundV.z,h=Math.hypot(hx,hz);if(h>5.5){const k=1-Math.min(1,(1-5.5/h)*8*dt);vel.x=groundV.x+hx*k;vel.z=groundV.z+hz*k}}
   pos.addScaledVector(vel,dt);
   grounded=false;
   for(let it=0;it<2;it++)for(const c of cols){c.type==='box'?collideBox(c):collideCyl(c);if(pendCrush)return}
@@ -1178,16 +1202,39 @@ function resetRun(){
 function setState(s){state=s;stateT=0;if(s!=='play')hideTip()}
 let tipsDone=new Set(),tipT=0,lastGY=0,camY=0.5;const fallFrom=new V3(),lastGP=new V3(0,.5,2.5);
 function hideTip(){$('tip').classList.remove('on')}
-let tipQ=[],tipShownAt=-99;
-function showTip(t){const el=$('tip');el.innerHTML=(!(tiltOn&&gyro)&&t[5])?t[5]:t[4];el.classList.remove('on');void el.offsetWidth;el.classList.add('on');tipShownAt=clock;clearTimeout(tipT);tipT=setTimeout(hideTip,8000)}
-function checkTips(){const S=STAGES[SI];if(!S.tips)return;
+let lesson=null,tipQ=[];
+function checkTips(){const S=STAGES[SI];if(!S.tips||lesson)return;
   S.tips.forEach((t,i)=>{if(tipsDone.has(i))return;if(Math.hypot(pos.x-t[0],pos.z-t[2])<t[3]&&Math.abs(pos.y-.5-t[1])<2){tipsDone.add(i);tipQ.push(t)}});
-  // every tip stays up at least 3.5s before the next one replaces it
-  if(tipQ.length&&clock-tipShownAt>2.6)showTip(tipQ.shift())}
-// tutorial: while a fresh tip is on screen, the orb can't go faster than a comfortable reading pace
-function tipSlow(){return STAGES[SI].tips&&state==='play'&&(clock-tipShownAt<2.6||tipQ.length>0)}
+  if(tipQ.length)startLesson(tipQ.shift())}
+// tutorial lesson: the game freezes, the thing being explained is ringed and pointed at, tap to carry on
+function startLesson(t){hideTip();
+  lesson={t,at:performance.now(),marks:[]};const L=$('lesson');$('lsTxt').innerHTML=(!(tiltOn&&gyro)&&t[5])?t[5]:t[4];
+  L.hidden=false;$('lsDim').hidden=false;L.querySelectorAll('.lsMark').forEach(e=>e.remove());
+  for(const tg of t[6]||[]){
+    if(tg==='gems'){gems.filter(g=>!g.got).map(g=>({g,d:g.g.getWorldPosition(new V3()).distanceTo(pos)})).sort((a,b)=>a.d-b.d).slice(0,3).forEach(o=>addMark({obj:o.g.g}))}
+    else if(tg==='ball')addMark({ball:true});
+    else if(typeof tg==='string'){const el=document.querySelector(tg);if(el){el.classList.add('lsGlow');addMark({el})}}
+    else addMark({p:new V3(...tg)})}
+  if(rollG)rollG.gain.setTargetAtTime(0,AC.currentTime,.03);sfx('ready');
+  const C=$('lsCard');C.classList.remove('low');placeMarks();const cr=C.getBoundingClientRect();
+  if(lesson.marks.some(m=>!m.el&&m.r.style.display!=='none'&&(()=>{const b=m.r.getBoundingClientRect();return b.bottom>cr.top-10&&b.top<cr.bottom+60})()))C.classList.add('low')}
+function addMark(m){const r=document.createElement('div');r.className='lsMark lsRing';const f=document.createElement('div');f.className='lsMark lsFinger';
+  $('lesson').append(r,f);m.r=r;m.f=f;lesson.marks.push(m)}
+const _lv=new V3();
+function placeMarks(){if(!lesson)return;const W=innerWidth,H=innerHeight;
+  for(const m of lesson.marks){let x,y,w,h;
+    if(m.el){const b=m.el.getBoundingClientRect();x=b.left+b.width/2;y=b.top+b.height/2;w=b.width+16;h=b.height+16}
+    else{if(m.ball)_lv.copy(pos);else if(m.obj)m.obj.getWorldPosition(_lv);else stageG.localToWorld(_lv.copy(m.p));
+      _lv.project(camera);x=(_lv.x+1)/2*W;y=(1-_lv.y)/2*H;w=h=m.ball?86:64;if(_lv.z>1){m.r.style.display=m.f.style.display='none';continue}}
+    m.r.style.display=m.f.style.display='';
+    Object.assign(m.r.style,{left:x-w/2+'px',top:y-h/2+'px',width:w+'px',height:h+'px',borderRadius:m.el?'18px':'50%'});
+    const below=y<H*.55;m.f.textContent=below?'👆':'👇';m.f.classList.toggle('up',below);
+    Object.assign(m.f.style,{left:x-22+'px',top:(below?y+h/2+2:y-h/2-52)+'px'})}}
+function endLesson(){if(!lesson||performance.now()-lesson.at<450)return;
+  document.querySelectorAll('.lsGlow').forEach(e=>e.classList.remove('lsGlow'));$('lesson').hidden=true;$('lsDim').hidden=true;
+  lesson=null;vel.multiplyScalar(.5);sfx('tick');if(tipQ.length)startLesson(tipQ.shift())}
 function begin(full){
-  if(full)tipsDone=new Set();tipQ=[];tipShownAt=-99;resetRun();$('hud').hidden=false;
+  if(full)tipsDone=new Set();tipQ=[];if(lesson){lesson.at=0;endLesson()}resetRun();$('hud').hidden=false;
   if(full){setState('intro');say(`STAGE ${SI+1}<small>${STAGES[SI].name}</small>`)}
   else{setState('ready');say('READY?');sfx('ready');speak('Ready?',1.1)}
 }
@@ -1271,6 +1318,8 @@ $('bTilt').addEventListener('click',async()=>{
   try{localStorage.setItem('rollyTilt',tiltOn?'1':'0')}catch(e){}
   if(tiltOn){await askTilt();reCal()}
   tiltUI();setTimeout(showMode,300);$('bTilt').blur()});
+$('lesson').addEventListener('pointerdown',e=>{e.preventDefault();endLesson()});
+addEventListener('keydown',e=>{if(lesson&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();endLesson()}});
 $('bCal').addEventListener('click',()=>{calibrate();$('bCal').blur()});
 $('bMute').addEventListener('click',()=>{muted=!muted;if(master)master.gain.value=muted?0:.9;if(muted&&'speechSynthesis' in window)speechSynthesis.cancel();$('bMute').style.opacity=muted?.45:1;$('bMute').blur()});
 const ACTIVE=['intro','ready','play'];
@@ -1410,7 +1459,7 @@ const tI=$('tI'),tD=$('tD'),timeEl=$('time'),gN=$('gN'),lN=$('lN'),sN=$('sN');
 function frame(now){
   requestAnimationFrame(frame);resize();
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(!paused)update(dt);
+  if(lesson)placeMarks();else if(!paused)update(dt);
   sky.position.copy(camera.position);
   renderer.render(scene,camera);
 }
