@@ -48,11 +48,12 @@ body{font-family:'Baloo 2','M PLUS Rounded 1c',system-ui,sans-serif;color:#fff}
 #hp span.off{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.4 17.4 2.2 13.6 2.2 9 2.2 6 4.5 3.8 7.3 3.8c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 2.8 0 5.1 2.2 5.1 5.2 0 4.6-4.2 8.4-9.8 12.2z' fill='%234b5878' stroke='%2313265a' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cellipse cx='7.4' cy='8.4' rx='2' ry='1.3' fill='white' opacity='.7' transform='rotate(-35 7.4 8.4)'/%3E%3C/svg%3E");transform:scale(.75);opacity:.7}
 #hp span.pop{animation:hpop .5s}
 @keyframes hpop{0%{transform:scale(1.6) rotate(-20deg)}100%{transform:scale(.75)}}
-#spd{position:absolute;left:calc(env(safe-area-inset-left) + 24px);bottom:calc(env(safe-area-inset-bottom) + 78px);font-size:min(7vw,8vh,40px);font-weight:800;line-height:1}
+#spd{position:absolute;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 98px);font-size:min(7vw,8vh,40px);font-weight:800;line-height:1}
 #spd small{font-size:.5em}
 #mode{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 72px);font:700 12px 'M PLUS Rounded 1c',sans-serif;color:#fff;opacity:0;text-shadow:0 1px 2px #13265a;white-space:nowrap;transition:opacity .6s}
 #mode.on{opacity:.9}
-#btns{position:absolute;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;pointer-events:auto}
+#btns{position:absolute;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 19px);display:flex;gap:8px;pointer-events:auto}
+#bFull{position:absolute;pointer-events:auto;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 18px + min(24vw,25vh,128px));width:40px;height:40px;border-radius:50%;border:3px solid #fff;background:rgba(19,38,90,.55);color:#fff;font:800 16px sans-serif;cursor:pointer}
 #btns button{width:48px;height:48px;border-radius:50%;border:3px solid #fff;background:rgba(19,38,90,.55);color:#fff;font:800 15px 'M PLUS Rounded 1c',sans-serif;cursor:pointer}
 #btns button small{display:block;font-size:10px;line-height:1;margin-top:1px}
 #mode.warn{white-space:normal;width:min(90vw,520px);text-align:center;font-size:14px;color:#ffe36a;bottom:calc(env(safe-area-inset-bottom) + 76px)}
@@ -85,11 +86,11 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 #faceL::after{content:'';position:absolute;left:-4px;top:50%;margin-top:-5px;border:5px solid transparent;border-right:6px solid #fff;border-left:0}
 #faceL.on{opacity:1;transform:translateY(-50%) scale(1)}
 #map{position:absolute;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 8px);width:min(24vw,25vh,128px);height:min(24vw,25vh,128px);border-radius:20%;border:3px solid #fff;background:radial-gradient(circle,rgba(19,38,90,.35),rgba(19,38,90,.6));box-shadow:0 3px 0 var(--ink)}
-#camBtns{position:absolute;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:center;gap:4px;pointer-events:auto}
-#camBtns span{position:absolute;left:0;right:0;top:-15px;text-align:center;font:800 11px 'M PLUS Rounded 1c',sans-serif;color:#fff;text-shadow:0 1px 2px #13265a}
-@media (max-width:440px){#btns{gap:6px}#btns button{width:44px;height:44px}#camBtns button{width:42px;height:42px}}
-#camBtns button{width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:rgba(19,38,90,.55);color:#fff;font:800 16px sans-serif;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+#camBtns{position:absolute;left:calc(env(safe-area-inset-left) + 18px);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:center;gap:12px;pointer-events:auto}
+#camBtns span{position:absolute;left:0;right:0;top:-17px;font-size:12px!important;text-align:center;font:800 11px 'M PLUS Rounded 1c',sans-serif;color:#fff;text-shadow:0 1px 2px #13265a}
+#camBtns button{width:62px;height:62px;border-radius:50%;border:3.5px solid #fff;background:rgba(19,38,90,.55);color:#fff;font:800 22px sans-serif;box-shadow:0 3px 0 rgba(19,38,90,.6);cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
 #camBtns button.on{background:rgba(255,210,63,.8);color:#13265a}
+@media (max-width:400px){#btns{gap:6px;bottom:calc(env(safe-area-inset-bottom) + 18px)}#btns button{width:44px;height:44px}#camBtns{gap:10px}#camBtns button{width:56px;height:56px}#spd{bottom:calc(env(safe-area-inset-bottom) + 92px)}}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(255,30,60,.65))}
 #flash.on{animation:fl .6s ease-out}
 @keyframes fl{0%{opacity:1}100%{opacity:0}}
@@ -168,8 +169,8 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
   <div id="camBtns"><button id="camL" aria-label="カメラを左に回す">◀</button><span>カメラ</span><button id="camR" aria-label="カメラを右に回す">▶</button></div>
   <div id="spd" class="o"><span id="sN">0</span><small> km/h</small></div>
   <div id="mode"></div>
+  <button id="bFull" aria-label="全画面">⛶</button>
   <div id="btns">
-    <button id="bFull" aria-label="全画面">⛶</button>
     <button id="bTilt" aria-label="傾き操作のオンオフ"></button>
     <button id="bCal" aria-label="傾き補正">補正</button>
     <button id="bMute" aria-label="音のオンオフ">♪</button>
