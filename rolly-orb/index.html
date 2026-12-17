@@ -1141,8 +1141,8 @@ function resolve(c,pen){
   if(n.y>.55){
     if(springAir&&!c.spring){springAir=false;vrel.x*=.25;vrel.z*=.25}
     grounded=true;groundN.copy(n);groundV.copy(sv);
-    // light grip on moving floors: enough to ride along, weak enough to roll off freely
-    if(c.w||c.lin.lengthSq()>0){const vt=vrel.dot(n);tq.copy(vrel).addScaledVector(n,-vt);vrel.addScaledVector(tq,-Math.min(1,(c.grip||1.6)*SUB))}
+    // light grip on floors that move sideways or spin (not on ones that only go up/down): enough to ride along, weak enough to roll off freely
+    if(c.w||c.lin.x*c.lin.x+c.lin.z*c.lin.z>1e-6){const vt=vrel.dot(n);tq.copy(vrel).addScaledVector(n,-vt);vrel.addScaledVector(tq,-Math.min(1,(c.grip||1.6)*SUB))}
   }
   vel.copy(vrel).add(sv);
   if(c.spring&&n.y>.55&&state==='play'&&clock-c.sT>.4){const S=c.spring,T=S.T;c.sT=clock;
