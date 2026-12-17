@@ -1667,7 +1667,7 @@ const STAGES=[
   addLoop(0,0,-242,3.2,3.4,'candy');
   road([3.4,0,-241.7],[3.4,0,-248.2],2.6,'pop');addBox({p:[3.4,-.5,-253.5],s:[6,1,11],pal:'candy'});
   // trampolines: each one throws you high, steer in the air (tilt) to land on the next
-  for(const[x,y,z]of this.tramps){addTramp(x,y,z,1.7,15);if(y>0)addBox({p:[x,y-2.5,z],s:[2.2,5,2.2],pal:'lemon'})}
+  for(const[x,y,z]of this.tramps){addTramp(x,y,z,1.7,15);if(y>0)addBox({p:[x,y-2.62,z],s:[2.2,5,2.2],pal:'lemon'})}
   // last dash and the big jump into the goal
   road([3.4,4,-286],[3.4,4,-320.2],7,'pop');rail([3.4,4,-289],[3.4,4,-320.2],7,-1);rail([3.4,4,-289],[3.4,4,-320.2],7,1);
   addDash(3.4,4,-303,0,-1,6.6,2.4,25,true);
@@ -1692,13 +1692,14 @@ const STAGES=[
    {D:18,r:3.2,h:3.7,ly:0,v1:27.2,pal:'lemon',bridge:true},                         // 1: big; hitting it lays a bridge to the next slingshot
    {D:20,r:2.8,h:7.5,ly:4,v1:34.2,pal:'pop',balloons:[[.1,.8,0xff5a8a],[-.1,.8,0x5ad8ff]]}, // 2: up on a high ledge, balloons off to the sides
    {D:20,r:2.6,h:3.7,ly:0,v1:29.3,pal:'candy',mill:{back:6.5,up:2.6,w:1.4,L:3.2}},   // 3: a windmill turns in front of it
+   {tramp:true,D:16,v0:8,v1:29.5,pal:'pop'},                                              // shoot onto a trampoline, then hop across
    {D:20,r:2.6,h:3.7,ly:0,v1:29.3,pal:'lemon',amp:4,mv:slide,bridge:true},           // 4: slides left-right, bridge
    {D:22,r:2.2,h:5.2,ly:0,v1:33,pal:'pop',amp:3,mv:circle,balloons:[[.1,.72,0xffd23f]]}, // 5: goes round on an arm
    {D:24,r:1.6,h:2.6,ly:0,v1:32.4,pal:'candy',mill:{back:7,up:2.6,w:1.1,L:3}},         // 6: small, behind a windmill
   ];
   let S=new V3(0,0,-8),yaw=0,turn=1;const R=this.route;R.length=2;const gs=[[0,0,-2],[0,0,-5]];
   for(const o of ST){
-   const Ls=addSling(S.x,S.y,S.z,yaw,.85,16,o.v1,.3);
+   const Ls=addSling(S.x,S.y,S.z,yaw,.85,o.v0||16,o.v1,.3);
    const dx=-Math.sin(yaw),dz=-Math.cos(yaw),rx=-dz,rz=dx,amp=o.amp||0,hw=o.r+amp+.6,fl=S.y+o.ly;
    const P=(al,la,y)=>new V3(S.x+dx*al+rx*la,y,S.z+dz*al+rz*la);
    const along=p=>(p.x-S.x)*dx+(p.z-S.z)*dz;
@@ -1708,6 +1709,15 @@ const STAGES=[
    for(const[aim,f,col]of o.balloons||[]){const p=fly(aim,f);addBalloon(p.x,p.y,p.z,col)}
    if(o.mill){const p=fly(0,(o.D-o.mill.back)/o.D);addWindmill(p.x,p.y+o.mill.up,p.z,yaw,o.mill.L,o.mill.w)}
    let N;
+   if(o.tramp){
+    // trampolines in a zigzag: the first is the landing spot for the shot, steer (tilt) from one to the next
+    const TR=[[0,0,0],[6.5,1.6,.8],[13,-1.6,1.6],[19.5,1.4,2.4]];
+    TR.forEach(([a,l,u],i)=>{const p=P(o.D+a,l,S.y+u);addTramp(p.x,p.y,p.z,1.8,15);addBox({p:[p.x,p.y-2.62,p.z],s:[2.4,5,2.4],pal:'lemon'});
+      if(i){const m=P(o.D+a-3.25,(l+TR[i-1][1])/2,S.y+u+4.6);gs.push([m.x,m.y-.65,m.z])}});
+    const pf=P(o.D+26.5,0,S.y+3.2-.5);addBox({p:[pf.x,pf.y,pf.z],s:[7,1,6],q,pal:o.pal});
+    N=P(o.D+26.5,turn*1.6,S.y+3.2);R.push([N.x,N.y,N.z]);
+    S=N;yaw-=turn*Math.PI/2;turn=-turn;continue;
+   }
    if(o.bridge){
     const lc=P(o.D-1.55,0,fl-.5);addBox({p:[lc.x,lc.y,lc.z],s:[2*hw,1,3.9],q,pal:o.pal});
     const pc=P(o.D-1.55,turn*(hw+5),fl-.5);addBox({p:[pc.x,pc.y,pc.z],s:[4,1,3.9],q,pal:o.pal});
