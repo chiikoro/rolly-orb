@@ -5,6 +5,7 @@ This file is the shared brief. `CLAUDE.md` and `GEMINI.md` only point here, so k
 ## The game: なんかちいさくてころがるやつ (ちいころ)
 - The game is the single file `index.html` at the repo root (Three.js r128 from cdnjs, no build step).
 - Live at https://chiikoro.github.io/rolly-orb/ (repo chiikoro/rolly-orb; `rolly-orb/index.html` only redirects old links there) (GitHub Pages deploys `master` automatically).
+- **`master` is the public version friends play.** Do NOT push to `master` unless the owner explicitly asks to publish (「公開して」). Day-to-day work goes to the dev branch only; the owner tests it in the private Claude artifact (or any preview), then asks for it to go public.
 - The owner plays on an iPhone, mostly in portrait, with tilt controls, and writes feedback in Japanese. Answer in Japanese.
 
 ## Map of index.html (search for these names)
