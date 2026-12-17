@@ -1676,8 +1676,8 @@ function saveClear(i,allG){const n=STAGES.length,wasC=PROG.c.length>=n,wasG=PROG
   if(!PROG.c.includes(i))PROG.c.push(i);if(allG&&!PROG.g.includes(i))PROG.g.push(i);
   try{localStorage.setItem('chiikoroProg',JSON.stringify(PROG))}catch(e){}markStages();
   const msgs=[];
-  if(!wasC&&PROG.c.length>=n)msgs.push('ぜんぶのステージをクリア！\nここまで あそんでくれて ほんとうにありがとう！');
-  if(!wasG&&PROG.g.length>=n)msgs.push('ジェムも ぜんぶコンプリート！！\nすみずみまで あそんでくれて\\nありがとう！\nちいころ より');
+  if(!wasC&&PROG.c.length>=n)msgs.push('ぜんぶのステージをクリア！\nここまで あそんでくれて\nほんとうに ありがとう！');
+  if(!wasG&&PROG.g.length>=n)msgs.push('ジェムも ぜんぶコンプリート！！\nすみずみまで あそんでくれて\nありがとう！\nちいころ より');
   return msgs.join('\n\n')}
 function showResult(){
   const thanks=saveClear(SI,gemsGot===gems.length);$('rThanks').textContent=thanks;$('rThanks').hidden=!thanks;if(thanks)setTimeout(()=>sfx('allgems'),400);
