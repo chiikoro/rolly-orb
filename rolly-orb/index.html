@@ -1738,7 +1738,7 @@ function portrait(k,t){
     g.fillStyle=gl;g.beginPath();g.arc(BX,BY,BR,0,7);g.fill();shellDraw(false,BX,BY,BR)}
   const cs=inBall?.66:1;
   g.save();g.translate(inBall?BX+dx*.6:80+dx,inBall?BY+8+dy*.6:96+dy);g.scale(sx*cs,sy*cs);g.lineWidth=6;g.strokeStyle=ink;
-  for(const s2 of[-1,1]){g.fillStyle=CH.feetC;g.beginPath();g.ellipse(s2*32,46+(k==='fast'?Math.sin(t*24+s2*1.6)*5:0),17,11,0,0,7);g.fill();g.stroke()}
+  for(const s2 of[-1,1]){g.fillStyle=CH.feetC;g.beginPath();g.ellipse(s2*24,46+(k==='fast'?Math.sin(t*24+s2*1.6)*5:0),17,11,0,0,7);g.fill();g.stroke()}
   for(const s of[-1,1]){
     if(CK==='usa'){const rot=s*(sad?.95:.16)+Math.sin(t*6+s)*.06,bx=s*24,by=-34,ex2=bx+Math.sin(rot)*38,ey2=by-Math.cos(rot)*38;
       g.fillStyle=lil;g.beginPath();g.ellipse(ex2,ey2,15,38,rot,0,7);g.fill();g.stroke();pEll(ex2+Math.sin(rot)*2,ey2-Math.cos(rot)*2,7.5,27,'#ffb3c8',rot)}
@@ -1747,15 +1747,14 @@ function portrait(k,t){
     else{const w=Math.sin(t*6+s)*2,ax=s*(sad?66:46)+w,ay=sad?-44:-80;
       g.fillStyle=lil;g.beginPath();g.moveTo(s*14,-40);g.lineTo(ax,ay);g.lineTo(s*56,-18);g.closePath();g.fill();g.stroke();
       g.fillStyle='#ffb3c8';g.beginPath();g.moveTo(s*22,-38);g.lineTo(s*.8*ax+s*0,ay*.8);g.lineTo(s*48,-24);g.closePath();g.fill()}}
+  // little arms peeking out at the sides, behind the head (like the character in the ball)
+  {const pw=k==='hot'?'#ffc4b0':'#'+CH.limb.toString(16).padStart(6,'0'),up=k==='happy'?-18:k==='panic'||k==='scared'?-8:0;
+   for(const s of[-1,1]){const px=s*(k==='happy'?58:54)+(k==='panic'?Math.sin(t*40+s)*3:0),py=30+up;
+     g.fillStyle=pw;g.lineWidth=5;g.strokeStyle=ink;g.beginPath();g.ellipse(px,py,12,10,s*-.5,0,7);g.fill();g.stroke()}}
   g.fillStyle=cream;g.beginPath();g.ellipse(0,0,58,50,0,0,7);g.fill();g.stroke();
   if(k!=='hot'&&CK==='chin'){g.save();g.beginPath();g.ellipse(0,0,55,47,0,0,7);g.clip();pEll(0,26,44,30,'#fbfbfe');g.restore()}
   if(k!=='hot'&&CK==='cat'){g.save();g.beginPath();g.ellipse(0,0,55,47,0,0,7);g.clip();g.fillStyle=CH.cap;g.beginPath();
     [[-70,-70],[70,-70],[70,-23],[52,-21],[32,-22],[16,-28],[6,-37],[0,-42],[-6,-37],[-16,-28],[-32,-22],[-52,-21],[-70,-23]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.restore()}
-  // little paws held up in front, like the character in the ball
-  {const pw=k==='hot'?'#ffc4b0':'#'+CH.limb.toString(16).padStart(6,'0'),up=k==='happy'?-10:k==='panic'||k==='scared'?-4:0;
-   for(const s of[-1,1]){const px=s*(k==='happy'?20:12)+(k==='panic'?Math.sin(t*40+s)*3:0),py=48+up;
-     g.fillStyle=pw;g.lineWidth=5;g.strokeStyle=ink;g.beginPath();g.ellipse(px,py,11,10,s*.3,0,7);g.fill();g.stroke();
-     if(CK==='cat'&&k!=='hot'){pEll(px,py+1,7,5,'#ffb3c8')}else pLine([[px-3,py-3],[px-3,py+1]],2,'rgba(42,34,50,.5)'),pLine([[px+3,py-3],[px+3,py+1]],2,'rgba(42,34,50,.5)')}}
     const ex=22,ey=-6;
   const chX=CK==='usa'?42:38;pEll(-chX,17,10,6,k==='hot'?'rgba(255,60,60,.7)':'rgba(255,135,165,.5)');pEll(chX,17,10,6,k==='hot'?'rgba(255,60,60,.7)':'rgba(255,135,165,.5)');
   if(k!=='flat'&&CK!=='usa'){for(const s of[-1,1])for(const [dy,a] of[[-4,-.2],[1,0],[6,.2]])pLine([[s*14,10+dy],[s*64,10+dy+a*50]],2,CK==='cat'?'rgba(140,140,160,.85)':'rgba(60,60,80,.55)');pEll(0,7,5.5,4,'#ff8fae')}
