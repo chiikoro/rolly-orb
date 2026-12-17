@@ -13,11 +13,11 @@ This file is the shared brief. `CLAUDE.md` and `GEMINI.md` only point here, so k
     `targets` can be `'ball'`, `'gems'`, a CSS selector of a HUD part (`'#camBtns'`, `'#hp'`, `'#gemC'`), or a world point `[x,y,z]`.
 - Course helpers: `road`, `path`, `arc`, `rail`, `belt`, `addSpring`, `addLift`, `addOrbit`, `addCross`, `spinBar`, `addSweeper`, `addDisc`, `addStomp`, `addBumper`, `gemsAt`, `addGoal`.
 - Character: the 3D body is built after `CHIIKORO`; its face texture is drawn in `drawFace(k)`. The HUD icon is drawn in `portrait(k,t)`. **When you change the character, change both** so the icon matches.
-- Sound: `sfx(k)` plays recorded files from `rolly-orb/sfx/` (list in `SMP`, volumes in `SVOL`) and falls back to synthesized sound if a file is missing.
+- Sound: every effect is synthesized with Web Audio inside `sfx(k)`. The owner prefers these over recorded samples (Kenney and 効果音ラボ were tried and rejected), so `SMP` is empty on purpose.
 
 ## Rules
 - Make original content only (no copying other games' names, characters or art).
-- Sound files: only use sources whose terms allow use inside a game, and keep their licence/credit notes in `rolly-orb/sfx/`. Never hotlink.
+- Sound files: only use sources whose terms allow use inside a game, and keep their licence/credit notes next to the files. Never hotlink.
 - Keep it working on iPhone Safari: mp3 audio (not ogg), touch + tilt controls, portrait and landscape layouts.
 
 ## How to check a change

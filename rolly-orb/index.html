@@ -980,7 +980,7 @@ function initAudio(){
   const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(AC.destination);
   master=AC.createGain();master.gain.value=muted?0:.9;master.connect(comp);
   mus=AC.createGain();mus.gain.value=.45;mus.connect(master);
-  sfxG=AC.createGain();sfxG.gain.value=.9;sfxG.connect(master);loadSamples();
+  sfxG=AC.createGain();sfxG.gain.value=.9;sfxG.connect(master);
   const ir=AC.createBuffer(2,AC.sampleRate*1.6|0,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
   verb=AC.createConvolver();verb.buffer=ir;const vg=AC.createGain();vg.gain.value=.28;verb.connect(vg);vg.connect(master);
   lead=AC.createGain();lead.connect(mus);
@@ -1121,11 +1121,8 @@ function speak(txt,pitch,hype){
 }
 let combo=0,comboT=0;
 const MAJ=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28,29,31,33,35,36];
-// recorded sound effects: 効果音ラボ (soundeffect-lab.info) + Kenney.nl (CC0), see sfx/CREDITS.txt
-const SMP={gem:['gem'],clack:['clack'],boing:['boing'],spring:['spring'],tick:['tick'],hurt:['hurt'],slam:['slam'],crunch:['crunch1','crunch2'],thud:['thud'],
-  fall:['fall'],twinkle:['twinkle'],timeup:['timeup'],ko:['ko'],goal:['goal'],allgems:['allgems'],splash:['splash'],sizzle:['sizzle'],cheer:['cheer']};
-const SVOL={gem:.5,clack:.5,boing:.6,spring:.65,tick:.45,hurt:.7,slam:.8,crunch:.8,thud:.8,fall:.6,twinkle:.55,timeup:.8,ko:.75,goal:.85,allgems:.8,splash:.7,sizzle:.6,cheer:.6};
-const SDUR={twinkle:2.2,ko:2.4,cheer:3.6,gem:1.2,tick:.35}; // cut long tails (files themselves are left as downloaded)
+// all sound effects are synthesized below (no recorded samples)
+const SMP={},SDUR={};
 const SB={};
 function loadSamples(){for(const k in SMP)SMP[k].forEach((n,i)=>fetch('sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,ng)=>AC.decodeAudioData(a,ok,ng)))
   .then(b=>{(SB[k]=SB[k]||[])[i]=b}).catch(()=>{}))}
@@ -1272,7 +1269,7 @@ function lavaHit(){
   for(let i=0;i<8;i++)puff(tmp.set(pos.x+(Math.random()-.5)*2,LAVA_Y+.5,pos.z+(Math.random()-.5)*2),0xdddddd,1.5+Math.random(),new V3(0,2+Math.random()*2,0),1.8);
 }
 function win(){
-  setState('goal');tape.visible=false;burst(new V3(pos.x,pos.y+.5,pos.z));musicStop();sfx('goal');sfx('cheer');voice('yay');say('GOAL!!');speak('Goal!!',1.15,1);
+  setState('goal');tape.visible=false;burst(new V3(pos.x,pos.y+.5,pos.z));musicStop();sfx('goal');voice('yay');say('GOAL!!');speak('Goal!!',1.15,1);
   sparkle(tmp.set(pos.x,pos.y+.6,pos.z),0xffe680,24,5);
 }
 function showResult(){
