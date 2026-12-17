@@ -1184,7 +1184,7 @@ const crysM=new THREE.MeshPhongMaterial({color:0xb08aff,emissive:0x4a1a9a,shinin
 function addCrystal(x,y,z,s){const g=new THREE.Group();g.position.set(x,y,z);stageG.add(g);for(let i=0;i<4;i++){const c=addM(g,new THREE.OctahedronGeometry(.35*s,0),crysM,(Math.random()-.5)*.6*s,.3*s,(Math.random()-.5)*.6*s);c.scale.y=2+Math.random()*1.5;c.rotation.set((Math.random()-.5)*.6,Math.random()*3,(Math.random()-.5)*.6)}}
 
 /* ---------- amusement park: loop, squeaky hammers, trampolines, bells, slingshot, giant targets ---------- */
-let loopOn=false,launchLock=null,launchRet=null;
+let camWideUntil=0,loopOn=false,launchLock=null,launchRet=null;
 const invM=new THREE.MeshBasicMaterial({visible:false});
 const stripeTex=(a,b,n)=>canv(64,64,g=>{for(let i=0;i<n;i++){g.fillStyle=i%2?b:a;g.fillRect(i*64/n,0,64/n,64)}});
 // loop-the-loop: a ring of road in the y-z plane, centre (zc, y0+r); it drifts sideways by `shift` so the way out
@@ -1692,7 +1692,7 @@ const STAGES=[
   road([0,0,-3.5],[0,0,-6.6],3,'pop');
   const slide=t=>Math.sin(t*1.4)*4,circle=t=>[Math.cos(t*1.3)*3,Math.sin(t*1.3)*2];
   const ST=[
-   {D:18,r:3.2,h:3.7,ly:0,v1:27.2,pal:'lemon',bridge:true},                         // 1: big; hitting it lays a bridge to the next slingshot
+   {D:18,r:3.2,h:3.7,ly:0,v1:27.2,pal:'lemon'},                                     // 1: big, straight
    {D:20,r:2.8,h:7.5,ly:4,v1:34.2,pal:'pop',balloons:[[.1,.8,0xff5a8a],[-.1,.8,0x5ad8ff]]}, // 2: up on a high ledge, balloons off to the sides
    {D:20,r:2.6,h:3.7,ly:0,v1:29.3,pal:'candy',mill:{back:6.5,up:2.6,w:1.4,L:3.2}},   // 3: a windmill turns in front of it
    {tramp:true,D:16,v0:8,v1:29.5,pal:'pop'},                                              // shoot onto a trampoline, then hop across
@@ -1700,6 +1700,10 @@ const STAGES=[
    {D:22,r:2.2,h:5.2,ly:0,v1:33,pal:'pop',amp:3,mv:circle,balloons:[[.1,.72,0xffd23f]]}, // 5: goes round on an arm
    {D:24,r:1.6,h:2.6,ly:0,v1:32.4,pal:'candy',mill:{back:7,up:2.6,w:1.1,L:3}},         // 6: small, behind a windmill
   ];
+  // after a hit the camera swings round to face the next slingshot
+  let camAim=null,camAt=0;const camTo=a=>()=>{camAim=a;camAt=clock+.35;camWideUntil=clock+3};
+  ticks.push(()=>{if(state!=='play'){camAim=null;return}if(camAim===null||clock<camAt)return;if(launchLock){camAim=null;return}
+    const d=((camAim-camYaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;camYaw+=d*Math.min(1,4*SUB);camHold=.6;if(Math.abs(d)<.005)camAim=null});
   let S=new V3(0,0,-8),yaw=0,turn=1;const R=this.route;R.length=2;const gs=[[0,0,-2],[0,0,-5]];
   for(const o of ST){
    const Ls=addSling(S.x,S.y,S.z,yaw,.85,o.v0||16,o.v1,.3);
@@ -1726,11 +1730,11 @@ const STAGES=[
     const pc=P(o.D-1.55,turn*(hw+5),fl-.5);addBox({p:[pc.x,pc.y,pc.z],s:[4,1,3.9],q,pal:o.pal});
     const bc=P(o.D-1.75,turn*(hw+1.5),fl-.5);const br=addBox({p:[bc.x,bc.y,bc.z],s:[3.4,1,2.4],q,pal:'pop'});br.off=true;br.mesh.scale.set(.001,1,1);
     let bt=-1;
-    addBigTarget(T.x,T.y,T.z,o.r,yaw,o.mv,fl,()=>{if(bt<0){bt=0;br.off=false;sfx('clank');sfx('spring',.6)}});
+    const cam=camTo(yaw-turn*Math.PI/2);addBigTarget(T.x,T.y,T.z,o.r,yaw,o.mv,fl,()=>{cam();if(bt<0){bt=0;br.off=false;sfx('clank');sfx('spring',.6)}});
     ticks.push(()=>{if(state==='ready'||state==='title'){bt=-1;br.off=true;br.mesh.scale.x=.001}else if(bt>=0&&bt<1){bt=Math.min(1,bt+SUB*3);br.mesh.scale.x=Math.max(.001,1-Math.pow(1-bt,3))}});
     N=P(o.D-1.75,turn*(hw+5),fl);
    }else{
-    addBigTarget(T.x,T.y,T.z,o.r,yaw,o.mv,fl);
+    addBigTarget(T.x,T.y,T.z,o.r,yaw,o.mv,fl,camTo(yaw-turn*Math.PI/2));
     const lc=P(o.D-1.55,turn*1.9,fl-.5);addBox({p:[lc.x,lc.y,lc.z],s:[2*hw+3.8,1,3.9],q,pal:o.pal});
     N=P(o.D-1.75,turn*(hw+2),fl);
    }
@@ -3013,7 +3017,7 @@ function update(dt){
     if(hv>1.2&&state==='play'&&camHold<=0&&!loopOn&&!launchLock&&!(launchRet&&springAir)){const ty=Math.atan2(-vel.x,-vel.z),d=angD(ty,camYaw),fw=Math.abs(d)<1.75?1:0;
       camYaw+=d*fw*ease(1.5*Math.min(1,(hv-1)/6),dt)}
     camY+=(Math.max(pos.y,grounded?-99:lastGY-1)-camY)*ease(grounded?5:1.8,dt);if(camY<pos.y-1.5)camY=pos.y-1.5;
-    const wz=STAGES[SI].camWide;camWideK+=(((wz&&state==='play'&&wz(pos))||launchLock||(launchRet&&springAir)?1:0)-camWideK)*ease(1.6,dt);
+    const wz=STAGES[SI].camWide;camWideK+=(((wz&&state==='play'&&wz(pos))||launchLock||(launchRet&&springAir)||clock<camWideUntil?1:0)-camWideK)*ease(1.6,dt);
     const cd=5.4+Math.min(1.6,hv*.07)+2.6*camWideK,ch=2.35+Math.min(.9,hv*.04)+2.4*camWideK,la=1.8+6*camWideK;
     if(camSnap){camSnap=false;camY=pos.y;camPos.set(pos.x+Math.sin(camYaw)*cd,pos.y+ch,pos.z+Math.cos(camYaw)*cd);camLook.set(pos.x-Math.sin(camYaw)*la,pos.y+.3,pos.z-Math.cos(camYaw)*la)}
     tPos.set(pos.x+Math.sin(camYaw)*cd,camY+ch,pos.z+Math.cos(camYaw)*cd);
