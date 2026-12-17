@@ -700,10 +700,23 @@ function rockGeo(r){const g=new THREE.IcosahedronGeometry(r,2),pa=g.attributes.p
     v.multiplyScalar(seen[key]);pa.setXYZ(i,v.x,v.y,v.z)}
   for(let f=0;f<pa.count;f+=3){const r0=Math.random(),c=r0<.08?[1,.42,.1]:r0<.3?[.26,.22,.2]:[.45+Math.random()*.08,.39+Math.random()*.06,.34+Math.random()*.05];for(let j=0;j<3;j++)col.push(...c)}
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();return g}
-function addBoulder(top,bot,per,ph,spd){const r=.58,dx=bot[0]-top[0],dy=bot[1]-top[1],dz=bot[2]-top[2],L=Math.hypot(dx,dy,dz);
-  const m=new THREE.Mesh(rockGeo(r),boulderM);m.castShadow=true;stageG.add(m);const F=[];for(let i=0;i<3;i++)F.push(fireSprite(stageG,.3));
-  const T=L/(spd||5.5),P=(t,o)=>{const u=per_(t,ph,per);if(u>T)return null;const k=u/T;return o.set(top[0]+dx*k,top[1]+dy*k+r,top[2]+dz*k)};const q=new V3();
-  ticks.push(t=>{const p=P(t,q);m.visible=!!p;if(p){m.position.copy(p);m.rotation.x=-per_(t,ph,per)*9.5*(spd||5.5)/5.5;flick(F,t,2.5,.45,.5,p.x,p.y-.15,p.z,.4);if(Math.random()<.18)puff(tmp.set(p.x+(Math.random()-.5)*.6,p.y-r+.1,p.z),0x7a6656,.55,new V3((Math.random()-.5),.6,0),.6)}else{F.forEach(f=>f.visible=false);if(per_(t,ph,per)-T<.05)sparkle(tmp.set(bot[0],bot[1]+.3,bot[2]),0xff8a3a,1,3)}});
+function addBoulder(top,bot,per,ph,spd){const r=.85,dx=bot[0]-top[0],dy=bot[1]-top[1],dz=bot[2]-top[2],L=Math.hypot(dx,dy,dz),D=.75,HD=14;
+  // a burning meteor-rock: it drops out of the sky onto the top of the slope (red ring warns where), then rolls down
+  const m=new THREE.Mesh(rockGeo(r),boulderM);m.castShadow=true;stageG.add(m);
+  const F=[];for(let i=0;i<9;i++)F.push(fireSprite(stageG,.3));
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a1a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.7}));gl.scale.setScalar(3.2);stageG.add(gl);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1.2,28),new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.8,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(top[0],top[1]+.05,top[2]);stageG.add(ring);
+  const T=L/(spd||5.5),P=(t,o)=>{const u=per_(t,ph,per);
+    if(u<D){const k=u/D;return o.set(top[0]-dx/L*4*(1-k),top[1]+r+HD*(1-k)*(1-k*.3),top[2]-dz/L*4*(1-k))}
+    if(u>D+T)return null;const k=(u-D)/T;return o.set(top[0]+dx*k,top[1]+dy*k+r,top[2]+dz*k)};const q=new V3();let landed=false;
+  ticks.push(t=>{const u=per_(t,ph,per),p=P(t,q);m.visible=gl.visible=!!p;ring.visible=u<D;
+    if(u<D){ring.scale.setScalar(1.3-.4*u/D);ring.material.opacity=.45+.4*(Math.floor(u*14)%2);landed=false}
+    if(p){m.position.copy(p);m.rotation.x=-Math.max(0,u-D)*9.5*(spd||5.5)/5.5/r*.58;m.rotation.z=u*2;gl.position.copy(p);
+      const fall=u<D;flick(F,t,2.6,fall?2.6:2,fall?1.6:1.8,p.x,p.y-(fall?0:.5),p.z,.9);
+      if(!fall&&!landed){landed=true;if(state==='play'){const d=Math.hypot(pos.x-p.x,pos.z-p.z);sfx('boom',Math.max(.15,.8-d/25));if(d<8)shake=Math.max(shake,.25*(1-d/8))}
+        sparkle(tmp.set(p.x,p.y-r+.2,p.z),0xff8a3a,14,5);for(let j=0;j<4;j++)puff(tmp.set(p.x,p.y-r+.3,p.z),0x5a4a44,1.2,new V3((Math.random()-.5)*3,1.5,(Math.random()-.5)*3),.9)}
+      if(!fall&&Math.random()<.25)puff(tmp.set(p.x+(Math.random()-.5)*.8,p.y-r+.1,p.z),0x7a6656,.7,new V3((Math.random()-.5),.6,0),.6)}
+    else{F.forEach(f=>f.visible=false);if(u-D-T<.05)sparkle(tmp.set(bot[0],bot[1]+.3,bot[2]),0xff8a3a,1,3)}});
   zones.push(t=>{const p=P(t,q);if(!p||p.distanceTo(pos)>r+R-.05)return null;const v=new V3((pos.x-p.x)+(pos.x>p.x?1:-1)*.3,1.4,.5);v.fire=true;v.k=2.6;return v})}
 // trench across the floor that floods with magma now and then
 function addFlood(x,y,z,w,d,per,ph){const mat=new THREE.MeshBasicMaterial({map:poolM.map});
@@ -943,17 +956,18 @@ const STAGES=[
   // rest stop before the boulders
   addBox({p:[0,-.5,-63.5],s:[7,1,4],pal:'rock2'});
   // slope with magma boulders rolling down at you (dodge left/right)
-  road([0,0,-65.4],[0,2,-77.4],4,'rock');
-  addBoulder([-.95,2,-77.2],[-.95,0,-65.6],2.6,0);addBoulder([.95,2,-77.2],[.95,0,-65.6],2.6,1.3);
+  road([0,0,-65.4],[0,2,-77.4],6,'rock');
+  addBoulder([-1.4,2,-77.2],[-1.4,0,-65.6],3.7,0);addBoulder([1.4,2,-77.2],[1.4,0,-65.6],3.7,1.85);
   // rest stop after them
   addBox({p:[0,1.5,-81],s:[7,1,7],pal:'rock2'});
   // the long one: three lanes of boulders down a much longer slope, then the goal on top
-  road([0,2,-84.4],[0,6,-108.6],5.4,'rock');
-  for(const [x,ph] of [[-1.7,0],[0,1.4],[1.7,2.8]])addBoulder([x,6,-108.4],[x,2,-84.6],4.2,ph,7);
+  road([0,2,-84.4],[0,6,-108.6],4.3,'rock');
+  // each lane has two rocks taking turns so they can come often (a rock every ~3.2s per lane)
+  for(const [x,ph] of [[-1.36,0],[0,1.08],[1.36,2.15]])for(const o of[0,3.23])addBoulder([x,6,-108.4],[x,2,-84.6],6.46,ph+o,7);
   addBox({p:[0,5.5,-112],s:[7,1,7],pal:'goal'});
   addGoal(0,6,-114);
   gemsAt([[0,0,-4.6],[0,0,-8.4],[-2.8,0,-13.5],[2.8,0,-13.5],[0,0,-21.5],[0,0,-25.5],[0,0,-47.5],[0,0,-55.5],[-1.3,0,-63.5],
-   [0,1,-71.4],[0,2,-81],[-1.7,2.8,-89.5],[1.7,3.6,-94.5],[0,4.4,-99.5],[-1.7,5.2,-104.5],[0,6,-110.5]]);
+   [0,1,-71.4],[0,2,-81],[-1.36,2.8,-89.5],[1.36,3.6,-94.5],[0,4.4,-99.5],[-1.36,5.2,-104.5],[0,6,-110.5]]);
  }},
 {name:'かざんガントレット',theme:'lava',time:140,song:'lava',diff:'★★★★★',
  route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-69],[7,4,-73],[1,4,-79],[7,4,-85],[4,4,-94],[4,7,-106.5],[4,4,-133]],
