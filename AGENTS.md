@@ -12,7 +12,7 @@ This file is the shared brief. `CLAUDE.md` and `GEMINI.md` only point here, so k
   - Lesson format: `[x, y, z, radius, tiltText, dragText|null, targets, condition?]`. A lesson freezes the game until the player taps.
     `targets` can be `'ball'`, `'gems'`, a CSS selector of a HUD part (`'#camBtns'`, `'#hp'`, `'#gemC'`), or a world point `[x,y,z]`.
 - Course helpers: `road`, `path`, `arc`, `rail`, `belt`, `addSpring`, `addLift`, `addOrbit`, `addCross`, `spinBar`, `addSweeper`, `addDisc`, `addStomp`, `addBumper`, `gemsAt`, `addGoal`.
-- Character: the 3D body is built after `CHIIKORO`; its face texture is drawn in `drawFace(k)`. The HUD icon is drawn in `portrait(k,t)`. **When you change the character, change both** so the icon matches.
+- Character: the 3D body is built after `CHIIKORO`; its face texture is drawn in `drawFace(k)`. The HUD icon is drawn in `portrait(k,t)`. **When you change the character, change both** so the icon matches. The look is a chinchilla: grey fur, white muzzle and belly, big round ears, whiskers, small pink nose, ω mouth, bushy tail. The home-screen icons (icon-180/512.png) are drawn separately and must match too.
 - Sound: every effect is synthesized with Web Audio inside `sfx(k)`. The owner prefers these over recorded samples (Kenney and 効果音ラボ were tried and rejected), so `SMP` is empty on purpose. No spoken announcer and no synthesized character voice (both removed at the owner's request, they sounded artificial): READY/GO/GOAL etc. are text only.
 
 ## Rules
