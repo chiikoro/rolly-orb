@@ -700,23 +700,26 @@ function rockGeo(r){const g=new THREE.IcosahedronGeometry(r,2),pa=g.attributes.p
     v.multiplyScalar(seen[key]);pa.setXYZ(i,v.x,v.y,v.z)}
   for(let f=0;f<pa.count;f+=3){const r0=Math.random(),c=r0<.08?[1,.42,.1]:r0<.3?[.26,.22,.2]:[.45+Math.random()*.08,.39+Math.random()*.06,.34+Math.random()*.05];for(let j=0;j<3;j++)col.push(...c)}
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();return g}
-function addBoulder(top,bot,per,ph,spd){const r=.85,dx=bot[0]-top[0],dy=bot[1]-top[1],dz=bot[2]-top[2],L=Math.hypot(dx,dy,dz),D=.75,HD=14;
+function addBoulder(top,bot,g0,g1,spd,first){const r=.85,dx=bot[0]-top[0],dy=bot[1]-top[1],dz=bot[2]-top[2],L=Math.hypot(dx,dy,dz),D=.75,HD=14;
   // a burning meteor-rock: it drops out of the sky onto the top of the slope (red ring warns where), then rolls down
   const m=new THREE.Mesh(rockGeo(r),boulderM);m.castShadow=true;stageG.add(m);
   const F=[];for(let i=0;i<9;i++)F.push(fireSprite(stageG,.3));
   const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a1a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.7}));gl.scale.setScalar(3.2);stageG.add(gl);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1.2,28),new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.8,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(top[0],top[1]+.05,top[2]);stageG.add(ring);
-  const T=L/(spd||5.5),P=(t,o)=>{const u=per_(t,ph,per);
+  // random timing: after each run, wait a random g0..g1 seconds before the next drop
+  let s0=first||0,prev=0;const per=1e9,ph=0;
+  ticks.push(t=>{if(t<prev-1e-6)s0=first||0;prev=t;if(t-s0>D+T){if(t-s0<D+T+.1)sparkle(tmp.set(bot[0],bot[1]+.3,bot[2]),0xff8a3a,6,3);s0=t+g0+Math.random()*(g1-g0)}});
+  const T=L/(spd||5.5),P=(t,o)=>{const u=t-s0;if(u<0)return null;
     if(u<D){const k=u/D;return o.set(top[0]-dx/L*4*(1-k),top[1]+r+HD*(1-k)*(1-k*.3),top[2]-dz/L*4*(1-k))}
     if(u>D+T)return null;const k=(u-D)/T;return o.set(top[0]+dx*k,top[1]+dy*k+r,top[2]+dz*k)};const q=new V3();let landed=false;
-  ticks.push(t=>{const u=per_(t,ph,per),p=P(t,q);m.visible=gl.visible=!!p;ring.visible=u<D;
+  ticks.push(t=>{const u=t-s0,p=P(t,q);m.visible=gl.visible=!!p;ring.visible=u>=0&&u<D;
     if(u<D){ring.scale.setScalar(1.3-.4*u/D);ring.material.opacity=.45+.4*(Math.floor(u*14)%2);landed=false}
     if(p){m.position.copy(p);m.rotation.x=-Math.max(0,u-D)*9.5*(spd||5.5)/5.5/r*.58;m.rotation.z=u*2;gl.position.copy(p);
       const fall=u<D;flick(F,t,2.6,fall?2.6:2,fall?1.6:1.8,p.x,p.y-(fall?0:.5),p.z,.9);
-      if(!fall&&!landed){landed=true;if(state==='play'){const d=Math.hypot(pos.x-p.x,pos.z-p.z);sfx('boom',Math.max(.15,.8-d/25));if(d<8)shake=Math.max(shake,.25*(1-d/8))}
+      if(!fall&&!landed){landed=true;if(state==='play'){const d=Math.hypot(pos.x-p.x,pos.z-p.z);if(d<22)sfx('boom',.8*(1-d/22));if(d<8)shake=Math.max(shake,.25*(1-d/8))}
         sparkle(tmp.set(p.x,p.y-r+.2,p.z),0xff8a3a,14,5);for(let j=0;j<4;j++)puff(tmp.set(p.x,p.y-r+.3,p.z),0x5a4a44,1.2,new V3((Math.random()-.5)*3,1.5,(Math.random()-.5)*3),.9)}
       if(!fall&&Math.random()<.25)puff(tmp.set(p.x+(Math.random()-.5)*.8,p.y-r+.1,p.z),0x7a6656,.7,new V3((Math.random()-.5),.6,0),.6)}
-    else{F.forEach(f=>f.visible=false);if(u-D-T<.05)sparkle(tmp.set(bot[0],bot[1]+.3,bot[2]),0xff8a3a,1,3)}});
+    else F.forEach(f=>f.visible=false)});
   zones.push(t=>{const p=P(t,q);if(!p||p.distanceTo(pos)>r+R-.05)return null;const v=new V3((pos.x-p.x)+(pos.x>p.x?1:-1)*.3,1.4,.5);v.fire=true;v.k=2.6;return v})}
 // trench across the floor that floods with magma now and then
 function addFlood(x,y,z,w,d,per,ph){const mat=new THREE.MeshBasicMaterial({map:poolM.map});
@@ -935,8 +938,8 @@ const STAGES=[
   addGoal(7,0,-139);
   gemsAt([[4,0,-10.2],...[3,6,9,12,15,18].map(i=>sp[i]),[-3.3,7,-20],[3.3,7,-20],[0,7,-29],[0,7,-37.7],[0,11,-43.4],[0,11,-50.5],[0,11,-55.4],[0,11,-65.3],[0,11,-72.8],...[4,8,12,16,20].map(i=>sp2[i]),[5.4,18,-88.2],[8.6,18,-88.2],...[0,1,2,3,4,5,6,7,8,9].map(i=>{const z=-94-i*3.6,k=(z+91.3)/(-41.9);return[7+(i%3-1)*.7,18-18*k,z]}),[7,0,-136]]);
  }},
-{name:'マグマ・ラッシュ',theme:'lava',time:100,song:'lava',diff:'★★★★☆',
- route:[[0,0,2.5],[0,0,-6.5],[0,0,-13.5],[0,0,-23.5],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,1,-71.5],[0,2,-81],[0,4,-96.5],[0,6,-112]],
+{name:'マグマ・ラッシュ',theme:'lava',time:110,camWide:p=>p.z<-64.5&&p.z>-121,song:'lava',diff:'★★★★☆',
+ route:[[0,0,2.5],[0,0,-6.5],[0,0,-13.5],[0,0,-23.5],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,1,-71.5],[0,2,-81],[0,5,-102.5],[0,8,-124.2]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
   // straight start: the first magma ball leaps across here, on its own
@@ -956,18 +959,18 @@ const STAGES=[
   // rest stop before the boulders
   addBox({p:[0,-.5,-63.5],s:[7,1,4],pal:'rock2'});
   // slope with magma boulders rolling down at you (dodge left/right)
-  road([0,0,-65.4],[0,2,-77.4],6,'rock');
-  addBoulder([-1.4,2,-77.2],[-1.4,0,-65.6],3.7,0);addBoulder([1.4,2,-77.2],[1.4,0,-65.6],3.7,1.85);
+  road([0,0,-65.4],[0,2,-77.4],5,'rock');
+  addBoulder([-1.15,2,-77.2],[-1.15,0,-65.6],.3,1.3,5.5,0);addBoulder([1.15,2,-77.2],[1.15,0,-65.6],.3,1.3,5.5,1.8);
   // rest stop after them
   addBox({p:[0,1.5,-81],s:[7,1,7],pal:'rock2'});
   // the long one: three lanes of boulders down a much longer slope, then the goal on top
-  road([0,2,-84.4],[0,6,-108.6],4.3,'rock');
-  // each lane has two rocks taking turns so they can come often (a rock every ~3.2s per lane)
-  for(const [x,ph] of [[-1.36,0],[0,1.08],[1.36,2.15]])for(const o of[0,3.23])addBoulder([x,6,-108.4],[x,2,-84.6],6.46,ph+o,7);
-  addBox({p:[0,5.5,-112],s:[7,1,7],pal:'goal'});
-  addGoal(0,6,-114);
+  road([0,2,-84.4],[0,8,-120.7],5.6,'rock');
+  // two rocks per lane, each dropping again after a random wait (about one every 4s per lane, never in a fixed rhythm)
+  for(const [x,f] of [[-1.75,0],[0,1.3],[1.75,2.6]])for(const o of[0,4.2])addBoulder([x,8,-120.5],[x,2,-84.6],1,4.5,7,f+o+Math.random());
+  addBox({p:[0,7.5,-124.2],s:[7,1,7],pal:'goal'});
+  addGoal(0,8,-126.2);
   gemsAt([[0,0,-4.6],[0,0,-8.4],[-2.8,0,-13.5],[2.8,0,-13.5],[0,0,-21.5],[0,0,-25.5],[0,0,-47.5],[0,0,-55.5],[-1.3,0,-63.5],
-   [0,1,-71.4],[0,2,-81],[-1.36,2.8,-89.5],[1.36,3.6,-94.5],[0,4.4,-99.5],[-1.36,5.2,-104.5],[0,6,-110.5]]);
+   [0,1,-71.4],[0,2,-81],[-1.75,2.9,-89.8],[1.75,3.8,-95.2],[0,4.7,-100.6],[-1.75,5.6,-106],[1.75,6.5,-111.4],[0,7.4,-116.8],[0,8,-122.5]]);
  }},
 {name:'かざんガントレット',theme:'lava',time:140,song:'lava',diff:'★★★★★',
  route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-69],[7,4,-73],[1,4,-79],[7,4,-85],[4,4,-94],[4,7,-106.5],[4,4,-133]],
@@ -1280,7 +1283,7 @@ const KM={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',Arr
 addEventListener('keydown',e=>{if(KM[e.code]){keys[KM[e.code]]=1;e.preventDefault()}if(e.code==='Escape'||e.code==='KeyP')togglePause();
   if((e.code==='Space'||e.code==='Enter')&&state==='intro')skipIntro()});
 addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=0});
-let camHold=0,camSpin=0;const camK={};
+let camHold=0,camSpin=0,camWideK=0;const camK={};
 const tiltLive=()=>tiltOn&&gyro&&neutral;
 for(const[id,d]of[['camL',1],['camR',-1]]){const b=$(id);
   const on=e=>{e.preventDefault();b.classList.add('on');camSpin=d;camHold=3};const off=()=>{b.classList.remove('on');if(camSpin===d)camSpin=0};
@@ -1981,9 +1984,10 @@ function update(dt){
     if(hv>1.2&&state==='play'&&camHold<=0){const ty=Math.atan2(-vel.x,-vel.z),d=angD(ty,camYaw),fw=Math.abs(d)<1.75?1:0;
       camYaw+=d*fw*ease(1.5*Math.min(1,(hv-1)/6),dt)}
     camY+=(Math.max(pos.y,grounded?-99:lastGY-1)-camY)*ease(grounded?5:1.8,dt);if(camY<pos.y-1.5)camY=pos.y-1.5;
-    const cd=5.4+Math.min(1.6,hv*.07),ch=2.35+Math.min(.9,hv*.04);
+    const wz=STAGES[SI].camWide;camWideK+=((wz&&state==='play'&&wz(pos)?1:0)-camWideK)*ease(1.6,dt);
+    const cd=5.4+Math.min(1.6,hv*.07)+2.6*camWideK,ch=2.35+Math.min(.9,hv*.04)+2.4*camWideK,la=1.8+6*camWideK;
     tPos.set(pos.x+Math.sin(camYaw)*cd,camY+ch,pos.z+Math.cos(camYaw)*cd);
-    tLook.set(pos.x-Math.sin(camYaw)*1.8,(pos.y+camY)/2+.3,pos.z-Math.cos(camYaw)*1.8);
+    tLook.set(pos.x-Math.sin(camYaw)*la,(pos.y+camY)/2+.3+1.2*camWideK,pos.z-Math.cos(camYaw)*la);
     camPos.lerp(tPos,ease(state==='ready'?4:7,dt));camLook.lerp(tLook,ease(10,dt));
   }else if(state==='goal'){
     const t=camYaw+stateT*.55,by=goalUp?launchY:pos.y;tPos.set(pos.x+Math.sin(t)*6.5,by+2.6,pos.z+Math.cos(t)*6.5);
