@@ -812,7 +812,8 @@ const STAGES=[
   // magma balls leap across the narrow bridge
   addFireball(-6,6,-23.2,0,2.6,0);addFireball(6,-6,-25.5,0,2.6,.9);addFireball(-6,6,-27.8,0,2.6,1.8);
   addBox({p:[0,-.5,-37.5],s:[3.2,1,16],pal:'rock'});
-  addStomp(0,-33.2,0,0);addStomp(0,-37.5,0,.75);addStomp(0,-41.8,0,1.5);
+  // first fire jets: two slow ones in the corridor, wait for the flames to die down
+  addVent(-.5,0,-34,3.4,0);addVent(.5,0,-40.5,3.4,1.7);
   addBox({p:[0,-.5,-47.5],s:[7,1,4],pal:'rock2'});
   // fire jets roar up one after another
   addVent(-2.4,0,-46.6,3.1,0);addVent(.5,0,-48.7,2.7,1.3);addVent(2.5,0,-46.3,3.4,.6);
@@ -842,9 +843,9 @@ const STAGES=[
   // two platforms circling over the lava
   const OW=Math.PI*2/8;addOrbit(18.5,-18.4,4,0,3,OW,-Math.PI/2,'obsid');addOrbit(18.5,-18.4,4,0,3,OW,Math.PI/2,'obsid');
   addBox({p:[18.5,-.5,-26.4],s:[4,1,4],pal:'rock2'});
-  // crusher alley
+  // fire-jet alley
   road([16.5,0,-26.4],[7,0,-26.4],2.8,'rock');
-  addStomp(13.5,-26.4,0,0);addStomp(10,-26.4,0,1.4);
+  addVent(13.5,0,-26.2,3,0);addVent(10,0,-26.6,3,1.5);
   path([[7,0,-26.4],[5,0,-27.2],[4,0,-29.4],[4,0,-32.6]],2.2,'basalt');
   // spinning cross over the lava
   addCross(4,0,-37.6,10,1.8,.6,'obsid');
@@ -1408,7 +1409,7 @@ function hurt(nrm){
   hp--;hpHud(true);inv=1.8;shake=.45;flash();sfx('hurt');faceHold=1;faceHoldK='hurt';cryDrops(4);
   tmp.copy(nrm);tmp.y=0;if(tmp.lengthSq()<1e-4)tmp.set(Math.sin(camYaw),0,Math.cos(camYaw));tmp.normalize();
   const fireHit=hurtFire;hurtFire=false;const kb=(hurtK||(fireHit?6.5:5))*CH.kb;hurtK=0;
-  if(fireHit){onFire=1.5;say('アチッ！！',1);sfx('fire');sparkle(new V3().copy(pos),0xff8a3a,14,4)}vel.addScaledVector(tmp,kb);vel.y=Math.max(vel.y,Math.min(4.5,kb));
+  if(fireHit){onFire=1.5;sfx('fire');sparkle(new V3().copy(pos),0xff8a3a,14,4)}vel.addScaledVector(tmp,kb);vel.y=Math.max(vel.y,Math.min(4.5,kb));
   if(hp<=0){setState('ko');say('ダウン…<small>もう、むり…</small>',1);sfx('ko');duck(.12,.3)}
 }
 function crush(c){
