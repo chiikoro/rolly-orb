@@ -590,6 +590,14 @@ function addPusher(x,y,z,dir,len,per,ph){
       c.pos.x=x+dir*len*k+j;c.lin.set(dir*v,0,0)}});c.knock=1.2;
   for(const zz of[-.45,0,.45])for(const yy of[-.25,.25])spikeAt(c.mesh,dir*1.18,yy,zz,dir,0,0);
   addBox({p:[x-dir*1.7,y+.6,z],s:[1.4,1.4,1.8],mat:[stTop,stTop,stTop,stBot,stTop,stTop],mc:'#5a6484'});return c}
+// dash panel: rolling over it shoots you along (dx,dz) at speed sp
+const dashC=canv(64,64,g=>{g.fillStyle='#ff4f7a';g.fillRect(0,0,64,64);g.fillStyle='#ffe066';for(const y of[6,36]){g.beginPath();g.moveTo(8,y+22);g.lineTo(32,y);g.lineTo(56,y+22);g.lineTo(56,y+30);g.lineTo(32,y+10);g.lineTo(8,y+30);g.fill()}});
+function addDash(x,y,z,dx,dz,w,l,sp){const tx=new THREE.CanvasTexture(dashC);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(1,Math.max(1,Math.round(l/1.5)));
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),new THREE.MeshBasicMaterial({map:tx}));m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,Math.atan2(-dx,-dz),0);m.position.set(x,y+.02,z);stageG.add(m);
+  let last=-9;
+  ticks.push(t=>{tx.offset.y=-t*1.6;if(state!=='play'||!grounded)return;const ox=pos.x-x,oz=pos.z-z,al=ox*dx+oz*dz,sd=-ox*dz+oz*dx;
+    if(Math.abs(al)<l/2&&Math.abs(sd)<w/2&&Math.abs(pos.y-R-y)<.4){const cur=vel.x*dx+vel.z*dz,px=vel.x-dx*cur,pz=vel.z-dz*cur,v=Math.max(cur,sp);vel.x=dx*v+px*.3;vel.z=dz*v+pz*.3;
+      if(t-last>.6){sfx('spring');sparkle(tmp.copy(pos),0xffe066,10,4)}last=t}})}
 // flame sprite texture (teardrop, white-hot core)
 const fireTex=new THREE.CanvasTexture(canv(64,128,g=>{const gr=g.createRadialGradient(32,94,2,32,84,50);gr.addColorStop(0,'rgba(255,255,235,1)');gr.addColorStop(.25,'rgba(255,232,100,.95)');
   gr.addColorStop(.55,'rgba(255,120,24,.8)');gr.addColorStop(1,'rgba(190,30,0,0)');g.fillStyle=gr;g.beginPath();g.moveTo(32,2);g.bezierCurveTo(44,36,62,62,58,92);g.bezierCurveTo(54,122,10,122,6,92);g.bezierCurveTo(2,62,20,36,32,2);g.fill()}));
@@ -793,8 +801,8 @@ const STAGES=[
   gemsAt([[-1.5,0,-7.8],[-3,0,-11],[-1.5,0,-14.3],[-5.8,0,-19.2],[5.8,0,-19.2],[-5.8,0,-30.8],[5.8,0,-30.8],
    [0,.75,-37],[.75,1.5,-52.5],[0,1.5,-56.5],[0,1.5,-71],[0,1.5,-75.5],[0,1.5,-80],[-3.1,1.5,-73.6],[-3.1,1.5,-79.6],[4.5,-1.7,-76.5],[4.5,.2,-71.5],[-3.8,1.5,-86.6],[3.8,1.5,-86.6]]);
  }},
-{name:'ゆうやけガーデン',theme:'dusk',time:85,song:'sky',diff:'中級 ★★★☆☆',
- route:[[0,0,2.5],[0,0,-6],[5,0,-11],[10,0,-16],[10,0,-28],[10,0,-35],[0,0,-35],[-13,2,-35],[-13,2,-45],[-13,2,-56],[-13,2,-64]],
+{name:'ゆうやけガーデン',theme:'dusk',time:95,song:'sky',diff:'中級 ★★★☆☆',
+ route:[[0,0,2.5],[0,0,-6],[5,0,-11],[10,0,-16],[10,0,-28],[10,0,-35],[0,0,-35],[-13,2,-35],[-13,2,-45],[-13,2,-55.5],[-13,2,-66],[-13,2,-75.5],[-22,2,-75.5],[-40,2,-75.5]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'meadow'});
   path([[0,0,-3],...arc(5,-6,5,180,270,5,0),...arc(5,-16,5,90,0,5,0).slice(1)],3.2,'grass2');
@@ -809,15 +817,22 @@ const STAGES=[
   // spike walls shoot out from the sides
   road([-13,2,-38.6],[-13,2,-52.2],3,'grass2');
   for(const [z,d,ph] of [[-41.6,1,0],[-45.2,-1,1.15],[-48.8,1,2.3]]){addPusher(-13-d*2.5,2,z,d,1.6,3.4,ph);rail([-13,2,z+1.3],[-13,2,z-1.3],3,d)}
-  // two rows of pop-up spikes with a safe strip between them
-  addBox({p:[-13,1.5,-56],s:[7,1,8],pal:'meadow'});
-  addPopSpikes(-13,2,-54.2,7,2,2.8,0);addPopSpikes(-13,2,-57.8,7,2,2.8,1.4);
-  addBox({p:[-13,1.5,-63.5],s:[7,1,7],pal:'goal'});
-  addStomp(-13,-63,2,.6);
-  addGoal(-13,2,-66.5);
+  // rest stop
+  addBox({p:[-13,1.5,-55.5],s:[6,1,6],pal:'meadow'});
+  // spike walls again, but no rails now: weave left and right
+  road([-13,2,-58.4],[-13,2,-72.6],3,'grass2');
+  for(const [z,d,ph] of [[-61,1,0],[-64,-1,.6],[-67,1,1.2],[-70,-1,1.8]])addPusher(-13-d*2.5,2,z,d,1.6,3,ph);
+  // corner: turn left and the jump comes into view
+  addBox({p:[-13,1.5,-75.5],s:[6,1,6],pal:'meadow'});
+  // dash panels, a kicker ramp, a gap, and the goal on the far side
+  road([-15.9,2,-75.5],[-26,2,-75.5],3.4,'grass2');
+  addDash(-19.5,2,-75.5,-1,0,2.4,4.5,20);
+  road([-26,2,-75.5],[-30,3.2,-75.5],3.4,'mint');
+  addBox({p:[-41,1.5,-75.5],s:[14,1,7],pal:'goal'});
+  addGoal(-43,2,-75.5,Math.PI/2);
   gemsAt([[1.46,0,-9.54],[8.54,0,-12.46],[10,0,-17.4],[10,0,-22.2],[10,0,-27],
    ...[30,150,210,330].map(d=>[10+5.4*Math.cos(d*D2R),0,-35+5.4*Math.sin(d*D2R)]),
-   [-13,2,-35],[-13,2,-40],[-13,2,-43.4],[-13,2,-47],[-10.5,2,-56],[-15,2,-61],[-11,2,-61]]);
+   [-13,2,-35],[-13,2,-40],[-13,2,-43.4],[-13,2,-47],[-13,2,-55.5],[-13,2,-62.5],[-13,2,-68.5],[-13,2,-75.5],[-33,3.4,-75.5]]);
  }},
 {name:'ほしぞらタワー',theme:'night',time:105,song:'sky',diff:'上級 ★★★★☆',
  route:[[0,0,2.5],[4,0,-10],[8,0,-20],[0,1.5,-28],[-8,3,-20],[0,4.5,-12],[8,6,-20],[4,7,-27],[0,7,-20],[0,7,-30],[0,7,-40],[0,11,-47],[0,11,-55],[0,11,-65],[0,11,-75]],
