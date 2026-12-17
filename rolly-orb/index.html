@@ -598,23 +598,23 @@ function fireSprite(parent,cy){const sp=new THREE.Sprite(new THREE.SpriteMateria
 function flick(list,t,rate,H,W,ox,oy,oz,op){const n=list.length;for(let i=0;i<n;i++){const sp=list[i],k=((t*rate+i/n)%1+1)%1,w=W*(1-k*.55)*(.85+.3*Math.sin(i*5.1+t*13));
   sp.position.set(ox+Math.sin(i*7.3+t*9)*.18*k*W,oy+k*H,oz+Math.cos(i*3.1+t*7)*.18*k*W);sp.scale.set(w,w*1.6,1);sp.material.opacity=(op||1)*(1-k)*(k<.08?k/.08:1);sp.visible=true}}
 const ventRock=new THREE.MeshLambertMaterial({color:0x3a2622,flatShading:true});
-// fire jet: a rocky mound with a glowing crack that smoulders, then roars up
+// fire jet: a glowing crack flush with the floor that smoulders, then roars up
 function addVent(x,y,z,per,ph){
   const g=new THREE.Group();g.position.set(x,y,z);stageG.add(g);
-  const mg=new THREE.CylinderGeometry(.46,1,.36,9,2);const pa=mg.attributes.position;for(let i=0;i<pa.count;i++){const yy=pa.getY(i);if(yy>-.17){pa.setX(i,pa.getX(i)*(.85+Math.random()*.3));pa.setZ(i,pa.getZ(i)*(.85+Math.random()*.3));pa.setY(i,yy+Math.random()*.06)}}mg.computeVertexNormals();
-  const mound=new THREE.Mesh(mg,ventRock);mound.position.y=.18;mound.castShadow=mound.receiveShadow=true;g.add(mound);
-  for(let i=0;i<5;i++){const a=i*1.3+Math.random(),r=new THREE.Mesh(new THREE.DodecahedronGeometry(.13+Math.random()*.12,0),ventRock);r.position.set(Math.cos(a)*1.05,.06,Math.sin(a)*1.05);r.rotation.set(Math.random()*3,Math.random()*3,0);g.add(r)}
-  const crM=new THREE.MeshBasicMaterial({color:0xff6a1a});const cr=new THREE.Mesh(new THREE.CircleGeometry(.4,10),crM);cr.rotation.x=-Math.PI/2;cr.position.y=.37;g.add(cr);
-  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a1a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));gl.position.y=.5;g.add(gl);
+  const crack=(r,n,c,yy)=>{const sh=new THREE.Shape();for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,rr=r*(i%2?.55+Math.random()*.2:.9+Math.random()*.25);i?sh.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):sh.moveTo(Math.cos(a)*rr,Math.sin(a)*rr)}
+    const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),c);m.rotation.x=-Math.PI/2;m.position.y=yy;g.add(m);return m};
+  crack(1,14,ventRock,.02);
+  const crM=new THREE.MeshBasicMaterial({color:0xff6a1a});crack(.62,10,crM,.03);
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a1a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));gl.position.y=.3;g.add(gl);
   const F=[];for(let i=0;i<16;i++)F.push(fireSprite(g));
   const a=per-1.7;let was=false;
   ticks.push(t=>{const u=per_(t,ph,per),warn=u>=a&&u<a+.6,fire=u>=a+.6;
-    if(fire){const rise=Math.min(1,(u-a-.6)/.15);flick(F,t,2.4,3.8*rise,1.15,0,.3,0)}
-    else if(warn){flick(F,t,1.6,.7,.55,0,.3,0,.8);for(let i=8;i<F.length;i++)F[i].visible=false}
+    if(fire){const rise=Math.min(1,(u-a-.6)/.15);flick(F,t,2.4,3.8*rise,1.15,0,.05,0)}
+    else if(warn){flick(F,t,1.6,.7,.55,0,.05,0,.8);for(let i=8;i<F.length;i++)F[i].visible=false}
     else for(const f of F)f.visible=false;
     const hot=fire?1:warn?.55+.45*Math.abs(Math.sin(u*14)):.25+.1*Math.sin(t*3);
     crM.color.setRGB(1,.35+.6*hot,.1+.5*hot*hot);gl.scale.setScalar(1.2+hot*2.4);gl.material.opacity=.35+.6*hot;
-    if(warn&&Math.random()<.06)puff(tmp.set(x,y+.6,z),0x55443f,.7,new V3(0,1.2,0),1);
+    if(warn&&Math.random()<.06)puff(tmp.set(x,y+.3,z),0x55443f,.7,new V3(0,1.2,0),1);
     if(fire&&!was&&state==='play'&&Math.hypot(pos.x-x,pos.z-z)<16)sfx('fire');was=fire});
   zones.push(t=>{if(per_(t,ph,per)<a+.66)return null;const dx=pos.x-x,dz=pos.z-z;
     if(dx*dx+dz*dz<1.1&&pos.y-y<3.8&&pos.y>y-.2){const v=new V3(dx,1,dz);v.fire=true;return v}return null})}
@@ -626,6 +626,31 @@ function addPool(x,y,z,r){const m=new THREE.Mesh(new THREE.CircleGeometry(r,28),
   const rim=new THREE.Mesh(new THREE.RingGeometry(r,r+.14,28),ventRock);rim.rotation.x=-Math.PI/2;rim.position.set(x,y+.03,z);stageG.add(rim);
   ticks.push(t=>{m.rotation.z=t*.25;const k=.85+Math.sin(t*3+x)*.15;poolM.color.setRGB(1,k,k*.9)});
   zones.push(()=>{const dx=pos.x-x,dz=pos.z-z;if(dx*dx+dz*dz<(r+.1)*(r+.1)&&pos.y-R<y+.25&&pos.y>y){const v=new V3(dx,1,dz);v.fire=true;return v}return null})}
+// rock raft floating on the magma: sinks once you stand on it, comes back up later
+function addRaft(x,y,z,sx,sz){let t0=null;
+  const c=addBox({p:[x,y-.3,z],s:[sx,.6,sz],pal:'obsid',move:(c,t)=>{
+    if(t0!==null&&(t<t0||t-t0>5.5))t0=null;
+    if(t0===null&&state==='play'&&Math.abs(pos.x-c.pos.x)<sx/2+.1&&Math.abs(pos.z-z)<sz/2+.1&&pos.y-R-(c.pos.y+.3)<.12&&pos.y>c.pos.y)t0=t;
+    let d=0,v=0;if(t0!==null){const u=t-t0;if(u<.45)d=Math.sin(u*40)*.03;else if(u<4.2){d=-(u-.45)*1.35;v=-1.35}else{d=-3.7*(1-(u-4.2)/1.3);v=3.7/1.3}}
+    c.pos.y=y-.3+d;c.lin.set(0,v,0)}});return c}
+// magma boulders rolling down a slope from top to bottom ([x,y,z])
+const boulderM=new THREE.MeshLambertMaterial({color:0x3a2420,emissive:0xff4a10,emissiveIntensity:.35,flatShading:true});
+function addBoulder(top,bot,per,ph){const r=.58,dx=bot[0]-top[0],dy=bot[1]-top[1],dz=bot[2]-top[2],L=Math.hypot(dx,dy,dz);
+  const m=new THREE.Mesh(new THREE.DodecahedronGeometry(r,1),boulderM);m.castShadow=true;stageG.add(m);const F=[];for(let i=0;i<6;i++)F.push(fireSprite(m,.3));
+  const T=L/5.5,P=(t,o)=>{const u=per_(t,ph,per);if(u>T)return null;const k=u/T;return o.set(top[0]+dx*k,top[1]+dy*k+r,top[2]+dz*k)};const q=new V3();
+  ticks.push(t=>{const p=P(t,q);m.visible=!!p;if(p){m.position.copy(p);m.rotation.x=-per_(t,ph,per)*9.5;flick(F,t,2.5,.7,.9,0,-.1,0,.7);if(Math.random()<.04)puff(tmp.copy(p),0x4a3c38,.7,new V3(0,1,0),.8)}
+    else if(per_(t,ph,per)-T<.05)sparkle(tmp.set(bot[0],bot[1]+.3,bot[2]),0xff8a3a,1,3)});
+  zones.push(t=>{const p=P(t,q);if(!p||p.distanceTo(pos)>r+R-.05)return null;const v=new V3((pos.x-p.x)+(pos.x>p.x?1:-1)*.3,1.4,.5);v.fire=true;v.k=2.6;return v})}
+// trench across the floor that floods with magma now and then
+function addFlood(x,y,z,w,d,per,ph){const mat=new THREE.MeshBasicMaterial({map:poolM.map});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y+.03,z);stageG.add(m);
+  const a=per-2.2;
+  ticks.push(t=>{const u=per_(t,ph,per);let k;
+    if(u<a)k=.22;else if(u<a+.8)k=.4+.35*Math.abs(Math.sin(u*12));else k=1;
+    mat.color.setRGB(k,k*(k>.9?.85+.15*Math.sin(t*6):.55),k*(k>.9?.7:.35));m.position.y=y+(k>.9?.06:.03);
+    if(k>.9&&Math.random()<.05)puff(tmp.set(x+(Math.random()-.5)*w,y+.2,z+(Math.random()-.5)*d),0x6a5048,.6,new V3(0,1,0),.7)});
+  zones.push(t=>{if(per_(t,ph,per)<a+.85)return null;const dx=pos.x-x,dz=pos.z-z;
+    if(Math.abs(dx)<w/2+.1&&Math.abs(dz)<d/2+.1&&pos.y-R<y+.3&&pos.y>y){const v=new V3(0,1.5,dz>0?1:-1);v.fire=true;v.k=3.4;return v}return null})}
 // magma ball that leaps out of the lava on one side and dives back on the other, crossing the road at ball height
 const fbM=new THREE.MeshBasicMaterial({color:0xffc04a});
 function addFireball(x0,x1,z,y,per,ph){
@@ -802,8 +827,8 @@ const STAGES=[
   addGoal(0,11,-76.4);
   gemsAt([[4,0,-10.2],...[3,6,9,12,15,18].map(i=>sp[i]),[-3.3,7,-20],[3.3,7,-20],[0,7,-29],[0,7,-37.7],[0,11,-43.4],[0,11,-50.5],[0,11,-55.4],[0,11,-65.3],[-2.6,11,-71.4],[2.6,11,-71.4]]);
  }},
-{name:'マグマ・ラッシュ',theme:'lava',time:85,song:'lava',diff:'上級 ★★★★☆',
- route:[[0,0,2.5],[2.4,0,-9],[0,0,-17.5],[0,0,-26],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,1,-71.5],[3.5,2,-84],[-3.5,2,-91],[0,2,-97]],
+{name:'マグマ・ラッシュ',theme:'lava',time:90,song:'lava',diff:'上級 ★★★★☆',
+ route:[[0,0,2.5],[2.4,0,-9],[0,0,-17.5],[0,0,-26],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,1,-71.5],[0,2,-82],[2.4,2,-88.6],[-2.4,2,-91.6],[0,2,-97]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
   path([[0,0,-3.3],[0,0,-5],[2.4,0,-8],[2.4,0,-10.2],[0,0,-13.8]],2.4,'basalt');
@@ -815,22 +840,23 @@ const STAGES=[
   // first fire jets: two slow ones in the corridor, wait for the flames to die down
   addVent(-.5,0,-34,3.4,0);addVent(.5,0,-40.5,3.4,1.7);
   addBox({p:[0,-.5,-47.5],s:[7,1,4],pal:'rock2'});
-  // fire jets roar up one after another
-  addVent(-2.4,0,-46.6,3.1,0);addVent(.5,0,-48.7,2.7,1.3);addVent(2.5,0,-46.3,3.4,.6);
-  // sliding floors: wide, slow, almost in step and touching, so you can ride them across
-  const W2=Math.PI*2/8;
-  for(let k=0;k<3;k++)addBox({p:[0,-.3,-51.5-4*k],s:[4.2,.6,4.05],pal:'obsid',move:(c,t)=>{const a=t*W2+k*.18;c.pos.x=1.8*Math.sin(a);c.lin.set(1.8*W2*Math.cos(a),0,0)}});
+  addPool(-1.7,0,-47,.75);addPool(1.9,0,-48.3,.7);
+  // rock rafts: they sink into the magma a moment after you land, so keep moving
+  for(let k=0;k<3;k++)addRaft(0,0,-51.45-4.05*k,3.4,3.6);
   addBox({p:[0,-.5,-63.5],s:[7,1,4],pal:'rock2'});
   addVent(.7,0,-63.1,2.9,0);addPool(-2.6,0,-63.9,.8);addPool(2.7,0,-63.2,.75);
-  road([0,0,-65.4],[0,2,-77.4],2.8,'rock');
-  addBox({p:[0,1.5,-78.6],s:[2.6,1,2.6],pal:'basalt'});
-  path([[0,2,-79.6],[2.6,2,-81.6],[3.6,2,-84.6],[1.2,2,-87.6],[-2.6,2,-88.8],[-3.8,2,-91.6],[-1.8,2,-94.4]],2,'rock');
-  addVent(3.3,2,-84.3,2.9,.4);addVent(-3.6,2,-91.3,3.5,1.9);
+  // slope with magma boulders rolling down at you (dodge left/right)
+  road([0,0,-65.4],[0,2,-77.4],4,'rock');
+  addBoulder([-.95,2,-77.2],[-.95,0,-65.6],2.6,0);addBoulder([.95,2,-77.2],[.95,0,-65.6],2.6,1.3);
+  // plaza where magma floods across in a wave: wait on the dark strips
+  addBox({p:[0,1.5,-81.7],s:[7,1,9],pal:'rock2'});
+  addFlood(0,2,-79.3,7,1.5,3.6,0);addFlood(0,2,-82,7,1.5,3.6,-.9);addFlood(0,2,-84.7,7,1.5,3.6,-1.8);
+  path([[0,2,-86],[2.4,2,-88.6],[-2.4,2,-91.6],[0,2,-94.2]],2,'rock');
   addBox({p:[0,1.5,-97],s:[6,1,6],pal:'goal'});
   addPool(-1.8,2,-97.6,.7);addPool(1.8,2,-97.6,.7);
   addGoal(0,2,-99.5);
-  gemsAt([[1.2,0,-6.5],[2.4,0,-9.1],[1.2,0,-12],[-2.8,0,-17.5],[2.8,0,-17.5],[0,0,-25.5],[-1.15,0,-47.5],[0,0,-55.5],[-1.3,0,-63.5],
-   [0,1,-71.4],[3.6,2,-84.6],[1.2,2,-87.6],[-3.8,2,-91.6],[0,2,-96]]);
+  gemsAt([[1.2,0,-6.5],[2.4,0,-9.1],[1.2,0,-12],[-2.8,0,-17.5],[2.8,0,-17.5],[0,0,-25.5],[0,0,-47.5],[0,0,-55.5],[-1.3,0,-63.5],
+   [0,1,-71.4],[2.5,2,-80.65],[-2.5,2,-83.35],[2.4,2,-88.6],[-2.4,2,-91.6],[0,2,-96]]);
  }},
 {name:'かざんガントレット',theme:'lava',time:125,song:'lava',diff:'超級 ★★★★★',
  route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-69],[7,4,-73],[1,4,-79],[7,4,-85],[4,4,-94]],
