@@ -1614,16 +1614,17 @@ const STAGES=[
   // speedway: full-width dash strips, a spiked centre divider, then half-width spike blocks left/right
   road([0,0,-3.5],[0,0,-150.2],10,'pop');rail([0,0,-3.5],[0,0,-150.2],10,-1);rail([0,0,-3.5],[0,0,-150.2],10,1);
   for(const z of[-6,-40,-76,-112,-141])addDash(0,0,z,0,-1,9.6,2.4,24,true);
-  for(const[z,sd]of[[-60,-1],[-96,1],[-130,-1]])addSpikeBlock(sd*3,0,z,3.6,1.2).knock=1.6;
+  // spike rows: lanes L/C/R (-1/0/1); every row leaves a lane open, and changing lanes always gets a long run-up
+  for(const[z,ls]of[[-26,[0]],[-36,[-1]],[-50,[-1,0]],[-62,[-1]],[-82,[1]],[-94,[-1,1]],[-120,[0]],[-132,[0]]])
+    for(const l of ls)addSpikeBlock(l*3.3,0,z,2.8,1.2).knock=1.6;
   // ramp jump over the gap
   {const k=road([0,0,-149.8],[0,.9,-153],6,'lemon');k.spring={to:new V3(0,0,-173),T:1.05};k.sT=-9;k.ssnd='launch';jumpMark(0,.9,-153,6)}
   addBox({p:[0,-.5,-178],s:[10,1,24],pal:'candy'});rail([0,0,-166],[0,0,-190],10,-1);rail([0,0,-166],[0,0,-190],10,1);
   // swinging hammers (wait for a gap, then go)
   road([0,0,-189.8],[0,0,-213.2],4,'lemon');
   addHammer(0,0,-196,3.6,.95,2.8,0,3);addHammer(0,0,-202.5,3.6,.95,2.8,2.1,3);addHammer(0,0,-209,3.6,.95,2.8,4.2,3);
-  // hammer wheel: two hammers turning right round over the road, sweeping across it at the bottom
+  // a short plaza before the loop
   addBox({p:[0,-.5,-222],s:[4.4,1,18],pal:'pop'});
-  addHammer(0,0,-222,3.6,0,3.6,0,3,true);addHammer(0,0,-222,3.6,0,3.6,Math.PI,-1,true);
   // dash into the loop-the-loop
   road([0,0,-230.8],[0,0,-242.3],2.6,'pop');addDash(0,0,-233,0,-1,2.4,2.4,23);
   addLoop(0,0,-242,3.2,3.4,'candy');
@@ -1639,7 +1640,7 @@ const STAGES=[
   {const k=road([3.4,4,-319.8],[3.4,4.9,-323],6,'lemon');k.spring={to:new V3(3.4,4,-338),T:1.1};k.sT=-9;k.ssnd='launch';jumpMark(3.4,4.9,-323,6)}
   addBox({p:[3.4,3.5,-345],s:[11,1,22],pal:'goal'});
   addGoal(3.4,4,-342);
-  gemsAt([[-2.6,0,-19],[2.6,0,-19],[-2.6,0,-31],[2.6,0,-31],[1.6,0,-60],[-1.6,0,-96],[1.6,0,-130],[0,0,-146],
+  gemsAt([[3.3,0,-31],[0,0,-31],[3.3,0,-44],[3.3,0,-56],[0,0,-88],[0,0,-100],[-3.3,0,-126],[3.3,0,-126],
    ...this.jump1,[0,0,-196],[0,0,-202.5],[0,0,-209],[0,0,-222],
    [.85,2.55,-244.7],[1.7,5.25,-242],[2.55,2.55,-239.3],
    ...this.arcs,...this.jump2]);
