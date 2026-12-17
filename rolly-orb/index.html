@@ -909,7 +909,8 @@ function drawFace(k){
   const g=fg;g.setTransform(2,0,0,2,0,0);
   const char=k==='char';g.fillStyle=char?'#3b302c':CH.fur;g.fillRect(0,0,512,256);
   if(!char&&CK==='cat'){g.fillStyle='#fbfbfe';g.beginPath();
-    [[53,256],[53,150],[76,116],[116,84],[128,78],[140,84],[180,116],[203,150],[203,256]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill();ell(128,210,80,60,'#fbfbfe')}
+    [[60,256],[62,172],[70,140],[82,118],[100,108],[112,106],[122,64],[134,64],[144,106],[156,108],[174,118],[186,140],[194,172],[196,256]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill();
+    ell(128,212,78,58,'#fbfbfe');ell(384,40,90,30,'rgba(255,255,255,.06)')}
   if(!char&&CK==='chin'){const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'rgba(120,128,148,.35)');gr.addColorStop(.45,'rgba(120,128,148,0)');g.fillStyle=gr;g.fillRect(0,0,512,256);
     for(let i=0;i<220;i++){const x=Math.random()*512,y=Math.random()*150;line([[x,y],[x+(Math.random()-.5)*3,y+5]],1,'rgba(255,255,255,.18)')}
     ell(128,150,58,40,'#fbfbfe');ell(128,205,74,58,'#fbfbfe');ell(384,215,60,40,'#e4e7ef')}
@@ -976,7 +977,7 @@ function buildCharBits(){
       const ei=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),pinkM);ei.scale.set(.7,.7,.45);ei.position.set(0,-.02,.62);e.add(ei)}
     else{piv.position.set(s*.13,.2,-.02);
       const e=part(catEarGeo,lilacM,piv,1.12);e.scale.set(.095,.17,.05);e.position.set(s*.012,.07,0);e.rotation.z=-s*.12;
-      const ei=new THREE.Mesh(catEarGeo,pinkM);ei.scale.set(.6,.66,.5);ei.position.set(0,-.08,.5);e.add(ei)}}
+      const ei=new THREE.Mesh(catEarGeo,pinkM);ei.scale.set(.62,.7,.35);ei.position.set(0,-.1,.85);e.add(ei)}}
   const tg=new THREE.Group();bodyG.add(tg);charBits.push(tg);
   if(CK==='usa'){const t=part(new THREE.SphereGeometry(.085,14,10),creamM,tg,1.1);t.position.set(0,-.1,-.27);
     for(const [x,y,z] of [[.045,.03,-.02],[-.045,.025,-.015],[0,-.04,-.025],[.02,.05,.01]]){const f=part(new THREE.SphereGeometry(.045,10,8),creamM,t,1.12);f.position.set(x,y,z)}}
@@ -1566,7 +1567,7 @@ function portrait(k,t){
   g.fillStyle=cream;g.beginPath();g.ellipse(0,0,58,50,0,0,7);g.fill();g.stroke();
   if(k!=='hot'&&CK==='chin'){g.save();g.beginPath();g.ellipse(0,0,55,47,0,0,7);g.clip();pEll(0,26,44,30,'#fbfbfe');g.restore()}
   if(k!=='hot'&&CK==='cat'){g.save();g.beginPath();g.ellipse(0,0,55,47,0,0,7);g.clip();g.fillStyle='#fbfbfe';g.beginPath();
-    [[-60,60],[-60,10],[-42,-8],[-12,-32],[0,-36],[12,-32],[42,-8],[60,10],[60,60]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill();g.restore()}
+    [[-60,60],[-58,28],[-50,8],[-38,-10],[-24,-19],[-12,-20],[-4,-50],[4,-50],[12,-20],[24,-19],[38,-10],[50,8],[58,28],[60,60]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill();g.restore()}
     const ex=22,ey=-6;
   const chX=CK==='usa'?42:38;pEll(-chX,17,10,6,k==='hot'?'rgba(255,60,60,.7)':'rgba(255,135,165,.5)');pEll(chX,17,10,6,k==='hot'?'rgba(255,60,60,.7)':'rgba(255,135,165,.5)');
   if(k!=='flat'&&CK!=='usa'){for(const s of[-1,1])for(const [dy,a] of[[-4,-.2],[1,0],[6,.2]])pLine([[s*14,10+dy],[s*64,10+dy+a*50]],2,CK==='cat'?'rgba(140,140,160,.85)':'rgba(60,60,80,.55)');pEll(0,7,5.5,4,'#ff8fae')}
