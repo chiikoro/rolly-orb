@@ -691,12 +691,19 @@ function addRiver(x,y,z,w,d){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d)
   ticks.push(t=>{m.material.color.setRGB(1,.8+.12*Math.sin(t*2),.7);if(Math.random()<.08)sparkle(tmp.set(x+(Math.random()-.5)*w,y+.1,z+(Math.random()-.5)*d),0xff8a3a,1,1.5)});
   ticks.push(()=>{if(state==='play'&&Math.abs(pos.x-x)<w/2&&Math.abs(pos.z-z)<d/2&&pos.y<y&&pos.y>y-2.5)lavaHit(y)})}
 // magma boulders rolling down a slope from top to bottom ([x,y,z])
-const boulderM=new THREE.MeshLambertMaterial({color:0x3a2420,emissive:0xff4a10,emissiveIntensity:.35,flatShading:true});
+const boulderM=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,emissive:0x2a0c04});
+// a lumpy rock: jittered icosahedron, grey-brown with darker cracks and a few hot glowing veins
+function rockGeo(r){const g=new THREE.IcosahedronGeometry(r,2),pa=g.attributes.position,seen={},col=[];
+  const sd=Math.random()*10;
+  for(let i=0;i<pa.count;i++){const v=new V3(pa.getX(i),pa.getY(i),pa.getZ(i)),key=v.x.toFixed(3)+','+v.y.toFixed(3)+','+v.z.toFixed(3);
+    if(!seen[key]){const n=v.clone().normalize();seen[key]=1+.14*Math.sin(n.x*4+sd)*Math.cos(n.y*5+sd)+.1*Math.sin(n.z*7+sd*2)+(Math.random()-.5)*.08}
+    v.multiplyScalar(seen[key]);pa.setXYZ(i,v.x,v.y,v.z)}
+  for(let f=0;f<pa.count;f+=3){const r0=Math.random(),c=r0<.08?[1,.42,.1]:r0<.3?[.26,.22,.2]:[.45+Math.random()*.08,.39+Math.random()*.06,.34+Math.random()*.05];for(let j=0;j<3;j++)col.push(...c)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();return g}
 function addBoulder(top,bot,per,ph,spd){const r=.58,dx=bot[0]-top[0],dy=bot[1]-top[1],dz=bot[2]-top[2],L=Math.hypot(dx,dy,dz);
-  const m=new THREE.Mesh(new THREE.DodecahedronGeometry(r,1),boulderM);m.castShadow=true;stageG.add(m);const F=[];for(let i=0;i<6;i++)F.push(fireSprite(m,.3));
+  const m=new THREE.Mesh(rockGeo(r),boulderM);m.castShadow=true;stageG.add(m);const F=[];for(let i=0;i<3;i++)F.push(fireSprite(stageG,.3));
   const T=L/(spd||5.5),P=(t,o)=>{const u=per_(t,ph,per);if(u>T)return null;const k=u/T;return o.set(top[0]+dx*k,top[1]+dy*k+r,top[2]+dz*k)};const q=new V3();
-  ticks.push(t=>{const p=P(t,q);m.visible=!!p;if(p){m.position.copy(p);m.rotation.x=-per_(t,ph,per)*9.5*(spd||5.5)/5.5;flick(F,t,2.5,.7,.9,0,-.1,0,.7);if(Math.random()<.04)puff(tmp.copy(p),0x4a3c38,.7,new V3(0,1,0),.8)}
-    else if(per_(t,ph,per)-T<.05)sparkle(tmp.set(bot[0],bot[1]+.3,bot[2]),0xff8a3a,1,3)});
+  ticks.push(t=>{const p=P(t,q);m.visible=!!p;if(p){m.position.copy(p);m.rotation.x=-per_(t,ph,per)*9.5*(spd||5.5)/5.5;flick(F,t,2.5,.45,.5,p.x,p.y-.15,p.z,.4);if(Math.random()<.18)puff(tmp.set(p.x+(Math.random()-.5)*.6,p.y-r+.1,p.z),0x7a6656,.55,new V3((Math.random()-.5),.6,0),.6)}else{F.forEach(f=>f.visible=false);if(per_(t,ph,per)-T<.05)sparkle(tmp.set(bot[0],bot[1]+.3,bot[2]),0xff8a3a,1,3)}});
   zones.push(t=>{const p=P(t,q);if(!p||p.distanceTo(pos)>r+R-.05)return null;const v=new V3((pos.x-p.x)+(pos.x>p.x?1:-1)*.3,1.4,.5);v.fire=true;v.k=2.6;return v})}
 // trench across the floor that floods with magma now and then
 function addFlood(x,y,z,w,d,per,ph){const mat=new THREE.MeshBasicMaterial({map:poolM.map});
@@ -913,14 +920,16 @@ const STAGES=[
   gemsAt([[4,0,-10.2],...[3,6,9,12,15,18].map(i=>sp[i]),[-3.3,7,-20],[3.3,7,-20],[0,7,-29],[0,7,-37.7],[0,11,-43.4],[0,11,-50.5],[0,11,-55.4],[0,11,-65.3],[0,11,-72.8],...[4,8,12,16,20].map(i=>sp2[i]),[7,14.8,-93],[7,10.4,-102],[7,6,-111]]);
  }},
 {name:'マグマ・ラッシュ',theme:'lava',time:100,song:'lava',diff:'★★★★☆',
- route:[[0,0,2.5],[2.4,0,-9],[0,0,-17.5],[0,0,-26],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,1,-71.5],[0,2,-81],[0,4,-96.5],[0,6,-112]],
+ route:[[0,0,2.5],[0,0,-6.5],[0,0,-13.5],[0,0,-23.5],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,1,-71.5],[0,2,-81],[0,4,-96.5],[0,6,-112]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
-  path([[0,0,-3.3],[0,0,-5],[2.4,0,-8],[2.4,0,-10.2],[0,0,-13.8]],2.4,'basalt');
-  addDisc(0,0,-17.5,4,.9,'rock2');
-  addBox({p:[0,-.5,-25.5],s:[2.4,1,8],pal:'basalt'});
-  // magma balls leap across the narrow bridge
-  addFireball(-6,6,-23.2,0,2.6,0);addFireball(6,-6,-25.5,0,2.6,.9);addFireball(-6,6,-27.8,0,2.6,1.8);
+  // straight start: the first magma ball leaps across here, on its own
+  road([0,0,-3.3],[0,0,-9.7],2.4,'basalt');
+  addFireball(-6,6,-6.5,0,2.6,0);
+  addDisc(0,0,-13.5,4,.9,'rock2');
+  // longer bridge, three magma balls spaced further apart
+  addBox({p:[0,-.5,-23.5],s:[2.4,1,12],pal:'basalt'});
+  addFireball(-6,6,-19.6,0,2.6,0);addFireball(6,-6,-23.5,0,2.6,.9);addFireball(-6,6,-27.4,0,2.6,1.8);
   addBox({p:[0,-.5,-37.5],s:[3.2,1,16],pal:'rock'});
   // first fire jets: two slow ones in the corridor, wait for the flames to die down
   addVent(-.5,0,-34,3.4,0);addVent(.5,0,-40.5,3.4,1.7);
@@ -940,7 +949,7 @@ const STAGES=[
   for(const [x,ph] of [[-1.7,0],[0,1.4],[1.7,2.8]])addBoulder([x,6,-108.4],[x,2,-84.6],4.2,ph,7);
   addBox({p:[0,5.5,-112],s:[7,1,7],pal:'goal'});
   addGoal(0,6,-114);
-  gemsAt([[1.2,0,-6.5],[2.4,0,-9.1],[1.2,0,-12],[-2.8,0,-17.5],[2.8,0,-17.5],[0,0,-25.5],[0,0,-47.5],[0,0,-55.5],[-1.3,0,-63.5],
+  gemsAt([[0,0,-4.6],[0,0,-8.4],[-2.8,0,-13.5],[2.8,0,-13.5],[0,0,-21.5],[0,0,-25.5],[0,0,-47.5],[0,0,-55.5],[-1.3,0,-63.5],
    [0,1,-71.4],[0,2,-81],[-1.7,2.8,-89.5],[1.7,3.6,-94.5],[0,4.4,-99.5],[-1.7,5.2,-104.5],[0,6,-110.5]]);
  }},
 {name:'かざんガントレット',theme:'lava',time:140,song:'lava',diff:'★★★★★',
@@ -1694,6 +1703,11 @@ function portrait(k,t){
   if(k!=='hot'&&CK==='chin'){g.save();g.beginPath();g.ellipse(0,0,55,47,0,0,7);g.clip();pEll(0,26,44,30,'#fbfbfe');g.restore()}
   if(k!=='hot'&&CK==='cat'){g.save();g.beginPath();g.ellipse(0,0,55,47,0,0,7);g.clip();g.fillStyle=CH.cap;g.beginPath();
     [[-70,-70],[70,-70],[70,-23],[52,-21],[32,-22],[16,-28],[6,-37],[0,-42],[-6,-37],[-16,-28],[-32,-22],[-52,-21],[-70,-23]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.restore()}
+  // little paws held up in front, like the character in the ball
+  {const pw=k==='hot'?'#ffc4b0':'#'+CH.limb.toString(16).padStart(6,'0'),up=k==='happy'?-10:k==='panic'||k==='scared'?-4:0;
+   for(const s of[-1,1]){const px=s*(k==='happy'?46:38)+(k==='panic'?Math.sin(t*40+s)*3:0),py=40+up;
+     g.fillStyle=pw;g.lineWidth=5;g.strokeStyle=ink;g.beginPath();g.ellipse(px,py,13,11,s*.4,0,7);g.fill();g.stroke();
+     if(CK==='cat'&&k!=='hot'){pEll(px,py+1,7,5,'#ffb3c8')}else pLine([[px-3,py-3],[px-3,py+1]],2,'rgba(42,34,50,.5)'),pLine([[px+3,py-3],[px+3,py+1]],2,'rgba(42,34,50,.5)')}}
     const ex=22,ey=-6;
   const chX=CK==='usa'?42:38;pEll(-chX,17,10,6,k==='hot'?'rgba(255,60,60,.7)':'rgba(255,135,165,.5)');pEll(chX,17,10,6,k==='hot'?'rgba(255,60,60,.7)':'rgba(255,135,165,.5)');
   if(k!=='flat'&&CK!=='usa'){for(const s of[-1,1])for(const [dy,a] of[[-4,-.2],[1,0],[6,.2]])pLine([[s*14,10+dy],[s*64,10+dy+a*50]],2,CK==='cat'?'rgba(140,140,160,.85)':'rgba(60,60,80,.55)');pEll(0,7,5.5,4,'#ff8fae')}
