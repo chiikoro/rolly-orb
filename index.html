@@ -1189,12 +1189,25 @@ const invM=new THREE.MeshBasicMaterial({visible:false});
 const stripeTex=(a,b,n)=>canv(64,64,g=>{for(let i=0;i<n;i++){g.fillStyle=i%2?b:a;g.fillRect(i*64/n,0,64/n,64)}});
 // loop-the-loop: a ring of road in the y-z plane, centre (zc, y0+r); it drifts sideways by `shift` so the way out
 // runs beside the way in. Roll in fast along -z at x; you leave along -z at x+shift
-function addLoop(x,y0,zc,r,shift,pal){const N=36,th=.4,W=2.4,yc=y0+r,rr=r+th/2,L=2*Math.PI*rr/N*1.12;
-  for(let i=0;i<N;i++){const a=(i+.5)/N*Math.PI*2;
-    addBox({p:[x+shift*a/(Math.PI*2),yc-rr*Math.cos(a),zc-rr*Math.sin(a)],s:[W,th,L],r:[a,0,0],pal})}
-  // glowing rim lights round both edges (looks only)
-  const lm=new THREE.MeshBasicMaterial({color:0xfff2a0});
-  for(let i=0;i<N;i+=2){const a=(i+.5)/N*Math.PI*2;for(const sd of[-1,1]){const b=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),lm);b.position.set(x+shift*a/(Math.PI*2)+sd*(W/2+.05),yc-(r+.1)*Math.cos(a),zc-(r+.1)*Math.sin(a));stageG.add(b)}}
+function addLoop(x,y0,zc,r,shift,pal){const N=72,th=.4,W=2.4,yc=y0+r,rr=r+th/2,L=2*Math.PI*rr/N*1.08,TAU=Math.PI*2;
+  // invisible colliders: many short boards so the ride is smooth
+  for(let i=0;i<N;i++){const a=(i+.5)/N*TAU;addBox({p:[x+shift*a/TAU,yc-rr*Math.cos(a),zc-rr*Math.sin(a)],s:[W,th,L],r:[a,0,0],mat:invM})}
+  // what you see: one smooth curved ribbon (inner road, outer shell, two sides) and round rails on the edges
+  const P=PAL[pal],M=180,len=TAU*r;
+  const pt=(a,rad,side)=>new V3(x+shift*a/TAU+side*W/2,yc-rad*Math.cos(a),zc-rad*Math.sin(a));
+  const strip=(f0,f1,mat,rep)=>{const pos=[],uv=[],idx=[];for(let i=0;i<=M;i++){const a=i/M*TAU,p0=f0(a),p1=f1(a);pos.push(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z);uv.push(0,i/M*rep,1,i/M*rep);
+      if(i<M){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+    const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;stageG.add(m);return m};
+  const topM=decal(new THREE.MeshLambertMaterial({map:tex(topCanvas(P),Math.round(W*2)/4,1),side:THREE.DoubleSide}),1);topM.map.repeat.set(Math.round(W*2)/4,1);
+  const sideM=new THREE.MeshLambertMaterial({color:new THREE.Color(P.s),side:THREE.DoubleSide});
+  const reps=Math.round(len*2/4);
+  strip(a=>pt(a,r,-1),a=>pt(a,r,1),topM,reps);
+  strip(a=>pt(a,r+th,1),a=>pt(a,r+th,-1),sideM,reps);
+  strip(a=>pt(a,r,-1),a=>pt(a,r+th,-1),sideM,reps);strip(a=>pt(a,r+th,1),a=>pt(a,r,1),sideM,reps);
+  const railM=new THREE.MeshPhongMaterial({color:0xffd23f,shininess:80,specular:0xffffff});
+  for(const sd of[-1,1]){const pts=[];for(let i=0;i<=120;i++){const a=i/120*TAU;pts.push(pt(a,r-.14,sd*.96))}
+    stageG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),240,.09,8,false),railM))}
   const lp={on:false,a:0};
   forces.push(dt=>{const dz=zc-pos.z,dy=yc-pos.y,a=Math.atan2(dz,dy),d=Math.hypot(dz,dy);
     if(!lp.on){loopOn=false;if(state==='play'&&Math.abs(pos.x-x)<1.4&&dz>-.3&&dz<1.4&&pos.y<y0+1.3&&vel.z<-4){lp.on=true;lp.a=a}return}
@@ -1249,7 +1262,7 @@ function addBell(x,y,z,col){const g=new THREE.Group();g.position.set(x,y,z);stag
   const bl=new THREE.Mesh(new THREE.SphereGeometry(.55,18,14),new THREE.MeshPhongMaterial({color:col||0xff5a8a,shininess:80,specular:0xffffff}));bl.scale.y=1.15;bl.position.y=2.3;g.add(bl);
   const gm=hiddenGem(x,y-.95,z);let sT=-9;
   ticks.push(t=>{const k=Math.max(0,1-(clock-sT)/2.2);sw.rotation.z=Math.sin((clock-sT)*11)*.5*k;b.material.emissive.setHex(gm.got?0xc08000:0x6a4000);g.position.y=y+Math.sin(t*1.3+x)*.12;
-    if(state==='play'&&!gm.got&&Math.hypot(pos.x-x,pos.y-y+.35,pos.z-z)<1.45){sT=clock;grabGem(gm);sfx('bell');say('DING!');sparkle(tmp.set(x,y,z),0xffe14a,22,5)}})}
+    if(state==='play'&&!gm.got&&Math.hypot(pos.x-x,pos.y-y+.35,pos.z-z)<1.45){sT=clock;grabGem(gm);sfx('bell');sparkle(tmp.set(x,y,z),0xffe14a,22,5)}})}
 // bullseye board standing at (x,y,z) facing +z (yaw turns it): hit the middle to catch the gem
 const tgtTex=new THREE.CanvasTexture(canv(256,256,g=>{const C=['#ff3d5a','#ffffff','#ff3d5a','#ffffff','#ffd23f'];for(let i=0;i<5;i++){g.fillStyle=C[i];g.beginPath();g.arc(128,128,124-i*25,0,7);g.fill()}}));
 function addTarget(x,y,z,r,yaw,fy){yaw=yaw||0;fy=fy||0;const q=new Q().setFromAxisAngle(new V3(0,1,0),yaw);
@@ -1258,7 +1271,7 @@ function addTarget(x,y,z,r,yaw,fy){yaw=yaw||0;fy=fy||0;const q=new Q().setFromAx
   for(const sd of[-1,1]){const hh=y-fy;const p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,hh,8),hamStick);p.position.set(x+sd*r*.6*fz-fx*.25,fy+hh/2,z-sd*r*.6*fx-fz*.25);stageG.add(p)}
   const gm=hiddenGem(x+fx*.75,y-.65,z+fz*.75);
   ticks.push(t=>{if(state==='play'&&!gm.got){const dx=pos.x-x,dy=pos.y-y,dz=pos.z-z,al=dx*fx+dz*fz,sd=dx*fz-dz*fx;
-    if(al<1.1&&al>-.2&&Math.hypot(sd,dy)<r*.42){grabGem(gm);sfx('bell');say('BULLSEYE!');sparkle(tmp.set(x+fx*.4,y,z+fz*.4),0xffe14a,26,5)}}});return c}
+    if(al<1.1&&al>-.2&&Math.hypot(sd,dy)<r*.42){grabGem(gm);sfx('bell');sparkle(tmp.set(x+fx*.4,y,z+fz*.4),0xffe14a,26,5)}}});return c}
 // launcher: roll into the cup, pull back (drag down / tilt back / ↓) to charge, let go to fire.
 // left/right turns the aim. yaw0: base direction (0 = toward -z). ang: launch elevation. v0..v1: speed range
 const lpTop=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(canv(128,128,g=>{g.fillStyle='#ffd23f';g.fillRect(0,0,128,128);g.fillStyle='#ff4a6a';g.beginPath();g.arc(64,64,56,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(64,64,40,0,7);g.fill();g.fillStyle='#ff4a6a';g.font='800 30px "Baloo 2",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('SET',64,66)}))});
@@ -1298,7 +1311,7 @@ function addLauncher(x,y,z,yaw0,ang,v0,v1,spread){spread=spread===undefined?.45:
   return L}
 const G_=22;
 function relaunch(){const L=launchRet;launchRet=null;pos.set(L.x,L.y+R+.3,L.z);vel.set(0,0,0);springT=0;springAir=false;airCtl=1;lastGY=L.y+R;lastGP.copy(pos);
-  camYaw=L.yaw0;camSnap=true;L.cool=0;sfx('fall');say('もういっかい!',1);puff(tmp.copy(pos),0xffffff,1.2,new V3(0,1,0),.6)}
+  camYaw=L.yaw0;camSnap=true;L.cool=0;sfx('fall');puff(tmp.copy(pos),0xffffff,1.2,new V3(0,1,0),.6)}
 // "pachinko" pins standing on a (possibly sloping) floor: rows between a and b
 const pinM=new THREE.MeshPhongMaterial({color:0xe8ecf6,specular:0xffffff,shininess:120});
 function addPins(a,b,w,rows,cols){for(let i=0;i<rows;i++){const u=(i+.5)/rows,y=a[1]+(b[1]-a[1])*u,z=a[2]+(b[2]-a[2])*u,n=cols-(i%2);
