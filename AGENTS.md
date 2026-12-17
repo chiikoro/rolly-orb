@@ -4,7 +4,7 @@ This file is the shared brief. `CLAUDE.md` and `GEMINI.md` only point here, so k
 
 ## The game: なんかちいさくてころがるやつ (ちいころ)
 - Everything is in `rolly-orb/`. It is a single-file browser game: `rolly-orb/index.html` (Three.js r128 from cdnjs, no build step).
-- Live at https://koukou2004sei-dot.github.io/igaku-tokeigaku/rolly-orb/ (GitHub Pages deploys `master` automatically).
+- Live at https://chiikoro.github.io/rolly-orb/rolly-orb/ (repo chiikoro/rolly-orb) (GitHub Pages deploys `master` automatically).
 - The owner plays on an iPhone, mostly in portrait, with tilt controls, and writes feedback in Japanese. Answer in Japanese.
 
 ## Map of index.html (search for these names)
