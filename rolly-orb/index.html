@@ -970,8 +970,8 @@ const STAGES=[
   const MN=new Set();for(const [a,b,c,d] of ME){road([a,4,b],[c,4,d],1.5,'rock');MN.add(a+','+b);MN.add(c+','+d)}
   for(const k of MN){const [x,z]=k.split(',').map(Number);addBox({p:[x,3.5,z],s:[1.5,1,1.5],pal:'basalt'})}
   road([4,4,-88],[4,4,-91.2],1.5,'rock');
-  // maze: meteors keep coming (~0.6x the old rate); elsewhere one lands near you about every 10s
-  meteorZone(p=>p.z<-50.5&&p.z>-90.5,4,{iv:1.75,ivr:.75});meteorZone(p=>!(p.z<-50.5&&p.z>-90.5),null,{iv:9,ivr:2,near:2,first:6});skyMeteors();
+  // maze: meteors keep coming (~0.6x the old rate); elsewhere one lands near you about every 6s
+  meteorZone(p=>p.z<-50.5&&p.z>-90.5,4,{iv:1.75,ivr:.75});meteorZone(p=>!(p.z<-50.5&&p.z>-90.5),null,{iv:5.5,ivr:1,near:2,first:5});skyMeteors();
   addBox({p:[4,3.5,-94],s:[6,1,6],pal:'rock2'});
   // the volcano: roll up into the crater, it erupts and shoots you all the way to the goal
   road([4,4,-97],[4,7,-104.3],2.4,'basalt');
