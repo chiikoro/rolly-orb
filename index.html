@@ -604,25 +604,25 @@ function addDash(x,y,z,dx,dz,w,l,sp){const tx=new THREE.CanvasTexture(dashC);tx.
 // volcano you roll into: after a short rumble it erupts and fires you along an arc to `to` (T seconds)
 const coneM=new THREE.MeshLambertMaterial({color:0x4a2e28,flatShading:true});
 function addVolcano(x,y,z,to,T){
-  // craggy cone: concave flanks, ridges, colour from scorched black at the foot to glowing red at the lip
-  const H=y+9.4,mkCone=(rt,rb,h,cx,cz,sd)=>{const g=new THREE.CylinderGeometry(rt,rb,h,28,10,true),pa=g.attributes.position,col=[];
-    for(let i=0;i<pa.count;i++){const yy=pa.getY(i),k=(yy+h/2)/h,a=Math.atan2(pa.getZ(i),pa.getX(i));
-      const r=rt+(rb-rt)*Math.pow(1-k,1.6),rid=1+.09*Math.sin(a*7+sd)+.05*Math.sin(a*13+k*9+sd),j=k>.98?1:rid*(.94+Math.random()*.12);
-      pa.setX(i,Math.cos(a)*r*j);pa.setZ(i,Math.sin(a)*r*j);const c=new THREE.Color(0x231614).lerp(new THREE.Color(0x6a2a1c),Math.pow(k,1.4));if(k>.9)c.lerp(new THREE.Color(0xff5a1a),(k-.9)*6);col.push(c.r,c.g,c.b)}
-    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
-    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}));m.position.set(cx,-9+h/2,cz);stageG.add(m);return m};
-  mkCone(2.5,10,H,x,z,0);mkCone(1.2,6,H*.55,x-6.5,z-3,2);mkCone(.9,5,H*.4,x+6,z-4.5,4);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(2.5,.28,8,28),new THREE.MeshLambertMaterial({color:0x2a1a18,emissive:0xff4a10,emissiveIntensity:.5,flatShading:true}));rim.rotation.x=Math.PI/2;rim.position.set(x,y+.4,z);stageG.add(rim);
-  // glowing lava streams running down the flanks (not on the side with the ramp)
+  // a plain, smooth volcano: one cone with gently concave flanks, scorched black at the foot to glowing red at the lip
+  const L=1.3,H=y+L+9,g0=new THREE.CylinderGeometry(2.6,10,H,48,12,true),pa=g0.attributes.position,col=[];
+  for(let i=0;i<pa.count;i++){const k=(pa.getY(i)+H/2)/H,a=Math.atan2(pa.getZ(i),pa.getX(i)),r=2.6+(10-2.6)*Math.pow(1-k,1.6);
+    pa.setX(i,Math.cos(a)*r);pa.setZ(i,Math.sin(a)*r);const c=new THREE.Color(0x231614).lerp(new THREE.Color(0x6a2a1c),Math.pow(k,1.4));if(k>.9)c.lerp(new THREE.Color(0xff5a1a),(k-.9)*6);col.push(c.r,c.g,c.b)}
+  g0.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g0.computeVertexNormals();
+  const cone=new THREE.Mesh(g0,new THREE.MeshLambertMaterial({vertexColors:true}));cone.position.set(x,-9+H/2,z);stageG.add(cone);
+  // inside of the crater: a short glowing wall all round, and a smooth lip on top
+  const inner=new THREE.Mesh(new THREE.CylinderGeometry(2.45,2.3,L,40,1,true),new THREE.MeshLambertMaterial({color:0x3a1a12,emissive:0xff4a10,emissiveIntensity:.35,side:THREE.BackSide}));inner.position.set(x,y+L/2,z);stageG.add(inner);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(2.55,.2,10,48),new THREE.MeshLambertMaterial({color:0x2a1a18,emissive:0xff4a10,emissiveIntensity:.5}));rim.rotation.x=Math.PI/2;rim.position.set(x,y+L,z);stageG.add(rim);
+  // glowing lava streams running down the flanks
   const streamM=new THREE.MeshBasicMaterial({color:0xff7a1a});
-  for(const a0 of[-2.2,-1.2,-.3,.7,2.6]){const pts=[];for(let i=0;i<=14;i++){const k=i/14,yy=y+.3-k*(y+9.3),r=(2.5+(10-2.5)*Math.pow(k,1.6))*(1+.09*Math.sin((a0)*7))+.2,a=a0+Math.sin(k*6+a0)*.12;
+  for(const a0 of[-2.2,-1.2,-.3,.7,2.6]){const pts=[];for(let i=0;i<=14;i++){const k=i/14,yy=y+L-.1-k*(y+L+8.9),r=2.6+(10-2.6)*Math.pow(k,1.6)+.15,a=a0+Math.sin(k*6+a0)*.12;
       pts.push(new V3(x+Math.cos(a)*r,yy,z+Math.sin(a)*r))}
     const tb=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),30,.22,5,false),streamM);stageG.add(tb)}
   ticks.push(t=>{streamM.color.setRGB(1,.42+.12*Math.sin(t*2.5),.1)});
-  addDisc(x,y,z,2.2,0,'obsid');
-  const lava=new THREE.Mesh(new THREE.CircleGeometry(1.5,28),new THREE.MeshBasicMaterial({map:poolM.map}));lava.rotation.x=-Math.PI/2;lava.position.set(x,y+.03,z);stageG.add(lava);
-  // rim all round, high at the back so a ball dropping in from the ledge can't overshoot
-  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;{const hh=Math.sin(a)<-.15?2.8:.9;addBox({p:[x+Math.cos(a)*2.3,y-.1+hh/2,z+Math.sin(a)*2.3],s:[.5,hh,1.1],r:[0,-a,0],pal:'rock'})}}
+  addDisc(x,y,z,2.3,0,'obsid');
+  const lava=new THREE.Mesh(new THREE.CircleGeometry(1.6,28),new THREE.MeshBasicMaterial({map:poolM.map}));lava.rotation.x=-Math.PI/2;lava.position.set(x,y+.03,z);stageG.add(lava);
+  // the crater wall you bump against (hidden: the smooth wall above is what you see)
+  for(let i=0;i<16;i++){const a=i/16*Math.PI*2,c=addBox({p:[x+Math.cos(a)*2.65,y+L/2-.1,z+Math.sin(a)*2.65],s:[.5,L+.2,1.1],r:[0,-a,0],pal:'rock'});c.mesh.visible=false}
   const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a1a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));gl.position.set(x,y+1,z);gl.scale.setScalar(5);stageG.add(gl);
   const F=[];for(let i=0;i<18;i++)F.push(fireSprite(stageG,.2));
   let t0=null,fired=-9;const tv=new V3(...to);
@@ -635,7 +635,7 @@ function addVolcano(x,y,z,to,T){
     let heat=.35+.1*Math.sin(t*3);if(Math.random()<.12)puff(tmp.set(x+(Math.random()-.5)*2,y+.8,z+(Math.random()-.5)*2),0x4a3e3c,1.6,new V3(.3,2.2,0),2.2);
     if(t0!==null){const u=t-t0;heat=.5+.5*u/.9;shake=Math.max(shake,.12+u*.15);if(Math.random()<.4)puff(tmp.set(x+(Math.random()-.5)*2,y+.4,z+(Math.random()-.5)*2),0x5a4a44,1,new V3(0,3,0),.9);
       if(u>.9){t0=null;fired=t;
-        if(state==='play'&&Math.hypot(pos.x-x,pos.z-z)<2.4){pos.y=y+R+.6;vel.set((tv.x-pos.x)/T*1.04,(tv.y+R+.02-pos.y+.5*G*T*T)/T,(tv.z-pos.z)/T*1.04);springT=T+.15;springAir=true;grounded=false}
+        if(state==='play'&&Math.hypot(pos.x-x,pos.z-z)<2.4){pos.set(x,y+L+R+.3,z);vel.set((tv.x-pos.x)/T*1.04,(tv.y+R+.02-pos.y+.5*G*T*T)/T,(tv.z-pos.z)/T*1.04);springT=T+.15;springAir=true;grounded=false;airCtl=0}
         sfx('erupt');sfx('spring',.6);shake=.6;sparkle(tmp.set(x,y+.5,z),0xff8a3a,30,8);for(let j=0;j<8;j++)puff(tmp.set(x,y+1,z),0x5a4a44,1.6,new V3((Math.random()-.5)*4,6+Math.random()*4,(Math.random()-.5)*4),1.6)}}
     const k=t-fired;if(k>=0&&k<1.2)flick(F,t,3,9*(1-k/1.2),2.6,x,y,z);else F.forEach(f=>f.visible=false);
     gl.material.opacity=.4+.6*Math.min(1,heat);gl.scale.setScalar(4+heat*3)})}
@@ -990,7 +990,7 @@ const STAGES=[
    [0,1,-71.4],[0,2,-81],[-1.75,2.9,-89.8],[1.75,3.8,-95.2],[0,4.7,-100.6],[-1.75,5.6,-106],[1.75,6.5,-111.4],[0,7.4,-116.8],[0,8,-122.5]]);
  }},
 {name:'かざんガントレット',theme:'lava',time:140,song:'lava',diff:'★★★★★',
- route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-69],[7,4,-73],[1,4,-79],[7,4,-85],[4,4,-94],[4,7.5,-110],[4,7.5,-114],[4,4.5,-117],[4,4,-144]],
+ route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-69],[7,4,-73],[1,4,-79],[7,4,-85],[4,4,-94],[4,7.5,-110],[4,7.5,-114],[4,4.5,-117],[4,19,-150],[4,4,-182]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
   path([[0,0,-3.3],[0,0,-6],[1.6,0,-9],[4.6,0,-10.4],[8,0,-10.4]],2.2,'basalt');
@@ -1023,11 +1023,14 @@ const STAGES=[
   // gentle ramp up to a flat ledge that overhangs the crater: roll off its end and drop in
   road([4,4,-97],[4,7.5,-110],2.6,'basalt');
   addBox({p:[4,7,-112.45],s:[3,1,4.9],pal:'basalt'});
-  addVolcano(4,4.5,-117,[4,4,-145.1],2.4);
-  addBox({p:[4,3.5,-143.5],s:[8,1,8],pal:'goal'});
-  addGoal(4,4,-144.1);
+  // ...and it fires you a long way: a fast, high shot straight into the far goal
+  addVolcano(4,4.5,-117,[4,4,-183.1],2.4);
+  addBox({p:[4,3.5,-181.5],s:[8,1,8],pal:'goal'});
+  addGoal(4,4,-182.1);
   gemsAt([[1.6,0,-9],[4.6,0,-10.4],[10.5,0,-10.4],[13.5,0,-10.4],[20,0,-26.4],[4,0,-31],[4,0,-37.6],[4,0,-44.4],[4,4,-47.6],
-   [1.5,4,-61.5],[4,4,-66],[1,4,-73],[10,4,-76],[4,4,-79],[-2,4,-85],[4,4,-85],[10,4,-88],[4,6,-103.5],[4,8,-112.5],[4,17.95,-126.1],[4,19.55,-130.7],[4,17.25,-135.5]]);
+   [1.5,4,-61.5],[4,4,-66],[1,4,-73],[10,4,-76],[4,4,-79],[-2,4,-85],[4,4,-85],[10,4,-88],[4,6,-103.5],[4,8,-112.5],
+   // the eruption shot: a line of gems along the traced flight, all the way to the goal
+   [4,11.42,-124],[4,14.62,-129],[4,17.05,-134],[4,18.83,-139],[4,19.82,-144],[4,20.01,-149],[4,19.48,-154],[4,18.17,-159],[4,16.04,-164],[4,13.05,-169],[4,9.24,-174]]);
  }}
 ];
 let SI=0,introCurve=null;
@@ -1204,7 +1207,7 @@ function burst(at){
 }
 
 /* ============ PHYSICS ============ */
-const G=22,MAXT=.42,SUB=1/240;let inpM=0;
+const G=22,MAXT=.42,SUB=1/240;let inpM=0,airCtl=1;  // airCtl 0 = a fixed shot (volcano): no steering in the air
 const pos=new V3(),vel=new V3(),grav=new V3(0,-G,0),groundN=new V3(0,1,0),groundV=new V3(),ZERO=new V3();
 const loc=new V3(),cl=new V3(),n=new V3(),sv=new V3(),vrel=new V3(),cp=new V3(),tq=new V3();
 let grounded=false,lastBump=0,clock=0,air=0,squish=0,squishV=0;
@@ -1269,7 +1272,7 @@ function collideCyl(c){
 function moveAll(t){for(const c of cols)if(c.move)c.move(c,t);for(const f of ticks)f(t)}
 function step(dt){
   moveAll(lt);lt+=dt;
-  if(springT>0){springT-=dt;vel.x+=grav.x*dt*.2;vel.z+=grav.z*dt*.2;vel.y-=G*dt}else vel.addScaledVector(grav,dt);
+  if(springT>0){springT-=dt;vel.x+=grav.x*dt*.2*airCtl;vel.z+=grav.z*dt*.2*airCtl;vel.y-=G*dt}else{airCtl=1;vel.addScaledVector(grav,dt)}
   // rolling drag measured against the floor's own motion, so moving floors never trap the ball
   const gv=grounded?groundV:ZERO;
   vel.sub(gv).multiplyScalar(1-(grounded?.45*CH.drag:.06)*dt).add(gv);
