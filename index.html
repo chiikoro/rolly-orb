@@ -388,6 +388,13 @@ const hazardC=canv(128,32,(g)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#ffffff':'
 const hazMat=new THREE.MeshLambertMaterial({map:tex(hazardC,3,1)}),barTop=new THREE.MeshLambertMaterial({color:0xffffff});
 
 let cols=[],gems=[],bumpers=[],stompers=[];const palCache={},discCache={};
+// floors that overlap (road joints, plazas on roads, discs) sit in the same plane and flicker.
+// each floor piece gets its own depth layer (pieces built later draw on top), cycling through 8 layers
+let floorN=0;const layerCache=new Map();
+function layered(mats){const k=(floorN++%8)+1,one=!Array.isArray(mats);
+  const out=(one?[mats]:mats).map(mt=>{const key=mt.uuid+'|'+k;let c=layerCache.get(key);
+    if(!c){c=mt.clone();c.polygonOffset=true;c.polygonOffsetFactor=-k*.6;c.polygonOffsetUnits=-k*6;layerCache.set(key,c)}return c});
+  return one?out[0]:out}
 function addBox(o){
   const [w,h,d]=o.s,P=PAL[o.pal||'grass'];
   let mats;
@@ -401,7 +408,7 @@ function addBox(o){
     return[sx,sx,top,bot,sz,sz]})());
   }
   const bg=new THREE.BoxGeometry(w,h,d);if(o.vy)bg.translate(0,o.vy,0);
-  const m=new THREE.Mesh(bg,mats);
+  const m=new THREE.Mesh(bg,o.mat?mats:layered(mats));
   m.position.set(...o.p);if(o.r)m.rotation.set(...o.r);if(o.q)m.quaternion.copy(o.q);
   m.castShadow=true;m.receiveShadow=true;stageG.add(m);
   const c={type:'box',mesh:m,pos:m.position,quat:m.quaternion,qi:new Q(),h:new V3(w/2,h/2,d/2),lin:new V3(),w:0,bounce:o.bounce||0,grip:o.grip,move:o.move||null,hit:0,harm:!!o.harm,stomp:!!o.stomp,mc:o.mc!==undefined?o.mc:o.harm?'#ff4d6d':o.stomp?'#ffd23f':o.mat?null:PAL[o.pal||'grass'].a};
@@ -439,7 +446,7 @@ function addSweeper(x,y,z,len,w){
 }
 function addDisc(x,y,z,r,w,pal,vy){
   const k=pal+'|'+Math.round(r*2);const mats=discCache[k]||(discCache[k]=(()=>{const P=PAL[pal],top=new THREE.MeshLambertMaterial({map:tex(topCanvas(P),r,r)}),side=new THREE.MeshLambertMaterial({map:tex(sideCanvas(P),Math.max(1,Math.round(r*2)),1)});return[side,top,top]})());
-  return addCyl({p:[x,y-.4,z],r,hh:.4,seg:40,mat:mats,mc:PAL[pal].a,vy:vy||0,move:w?(c,t)=>{c.mesh.rotation.y=t*w;c.w=w}:null});
+  return addCyl({p:[x,y-.4,z],r,hh:.4,seg:40,mat:layered(mats),mc:PAL[pal].a,vy:vy||0,move:w?(c,t)=>{c.mesh.rotation.y=t*w;c.w=w}:null});
 }
 const SH=3.4,SP=2.8;
 function stompF(t,ph){let u=((t+ph)%SP+SP)%SP;
@@ -1036,7 +1043,7 @@ const STAGES=[
 let SI=0,introCurve=null;
 {const box=$('stgs');STAGES.forEach((S,i)=>{const b=document.createElement('button');b.className='stg t-'+S.theme;b.dataset.i=i;
   b.innerHTML=`<b>STAGE ${i+1}</b><span>${S.name}</span><em>${S.diff}</em>`;box.appendChild(b)})}
-function buildStage(i){
+function buildStage(i){floorN=0;
   SI=i;const S=STAGES[i];
   for(const c of [...stageG.children])stageG.remove(c);
   cols=[];gems=[];bumpers=[];stompers=[];belts=[];ticks=[];zones=[];
