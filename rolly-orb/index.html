@@ -718,8 +718,8 @@ function skyMeteors(){let list=[],next=0,prev=0;
       const px=m.ex+m.dx*(1-k),py=LAVA_Y+55*(1-k);m.g.position.set(px,py,m.ez);m.g.rotation.y+=.03;
       m.F.forEach((f,j)=>{const b=j/8*.12;f.position.set(px+m.dx*b,py+55*b,m.ez);const w=3.4*(1-j/10);f.scale.set(w,w*1.6,1);f.material.opacity=.9-j*.09})}})}
 // platform that blinks in and out of existence
-function addBlink(x,y,z,s,per,ph,pal){
-  return addBox({p:[x,y-.3,z],s:[s,.6,s],pal,mc:'#bfa6ff',move:(c,t)=>{const u=per_(t,ph,per),on=u<per*.62;c.off=!on;c.mesh.visible=on&&!(u>per*.62-.75&&Math.floor(u*12)%2)}})}
+function addBlink(x,y,z,s,per,ph,pal,sz){
+  return addBox({p:[x,y-.3,z],s:[s,.6,sz||s],pal,mc:'#bfa6ff',move:(c,t)=>{const u=per_(t,ph,per),on=u<per*.62;c.off=!on;c.mesh.visible=on&&!(u>per*.62-.75&&Math.floor(u*12)%2)}})}
 
 /* ---------- STAGES ---------- */
 const STAGES=[
@@ -852,7 +852,7 @@ const STAGES=[
   road([0,7,-24.8],[0,7,-33.2],.9,'goal');
   addBox({p:[0,6.5,-34.6],s:[3,1,3],pal:'meadow'});
   // first vanishing platform: just one, slow, between two safe ones
-  addBlink(0,7,-37.7,3,4.6,0,'mint');
+  addBlink(0,7,-37.7,3,4.6,0,'mint',3.2);
   addBox({p:[0,6.5,-40.6],s:[3,1,2.6],pal:'meadow'});
   // lift up the cliff
   addLift(0,-43.4,7,11,3,6.5,0,'meadow');
@@ -862,8 +862,9 @@ const STAGES=[
   // whenever an arm lines up with them, the first one has just appeared
   addCross(0,11,-55.4,10,2,Math.PI/2/3.6,'mint');
   // three vanishing platforms in a row: wait for the next one to appear
-  for(let k=0;k<3;k++)addBlink(0,11,-62.1-3.2*k,2.6,3.6,.3-1.2*k,'mint');
-  addBox({p:[0,10.5,-72.8],s:[5,1,5],pal:'meadow'});
+  // no gaps: the platforms touch each other, the cross arm and the landing
+  for(let k=0;k<3;k++)addBlink(0,11,-62-3.2*k,2.6,3.6,.3-1.2*k,'mint',3.2);
+  addBox({p:[0,10.5,-72.5],s:[5,1,5],pal:'meadow'});
   // finale: a harder spiral with no rail, narrower and longer, up to the goal
   const sp2=arc(0,-84,7,90,-360,24,11,18);
   road([0,11,-75.2],[0,11,-77],2.2,'mint');joint([0,11,-77],1.1,'mint');
