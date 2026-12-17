@@ -733,11 +733,11 @@ function addPusher(x,y,z,dir,len,per,ph){
   addBox({p:[x-dir*1.7,y+.6,z],s:[1.4,1.4,1.8],mat:[stTop,stTop,stTop,stBot,stTop,stTop],mc:'#5a6484'});return c}
 // dash panel: rolling over it shoots you along (dx,dz) at speed sp
 const dashC=canv(64,64,g=>{g.fillStyle='#ff4f7a';g.fillRect(0,0,64,64);g.fillStyle='#ffe066';for(const y of[6,36]){g.beginPath();g.moveTo(8,y+22);g.lineTo(32,y);g.lineTo(56,y+22);g.lineTo(56,y+30);g.lineTo(32,y+10);g.lineTo(8,y+30);g.fill()}});
-function addDash(x,y,z,dx,dz,w,l,sp){const tx=new THREE.CanvasTexture(dashC);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(1,Math.max(1,Math.round(l/1.5)));
+function addDash(x,y,z,dx,dz,w,l,sp,free){const tx=new THREE.CanvasTexture(dashC);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(1,Math.max(1,Math.round(l/1.5)));
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),new THREE.MeshBasicMaterial({map:tx}));m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,Math.atan2(-dx,-dz),0);m.position.set(x,y+.02,z);stageG.add(m);
   let last=-9;
   ticks.push(t=>{tx.offset.y=-t*1.6;if(state!=='play'||!grounded)return;const ox=pos.x-x,oz=pos.z-z,al=ox*dx+oz*dz,sd=-ox*dz+oz*dx;
-    if(Math.abs(al)<l/2&&Math.abs(sd)<w/2&&Math.abs(pos.y-R-y)<.4){const cur=vel.x*dx+vel.z*dz,px=vel.x-dx*cur,pz=vel.z-dz*cur,v=Math.max(cur,sp);vel.x=dx*v+px*.3;vel.z=dz*v+pz*.3;
+    if(Math.abs(al)<l/2&&Math.abs(sd)<w/2&&Math.abs(pos.y-R-y)<.4){if(free){const h=Math.hypot(vel.x,vel.z),ux=h>1?vel.x/h:dx,uz=h>1?vel.z/h:dz,v=Math.max(h,sp);vel.x=ux*v;vel.z=uz*v}else{const cur=vel.x*dx+vel.z*dz,px=vel.x-dx*cur,pz=vel.z-dz*cur,v=Math.max(cur,sp);vel.x=dx*v+px*.3;vel.z=dz*v+pz*.3}
       if(t-last>.6){sfx('spring');sparkle(tmp.copy(pos),0xffe066,10,4)}last=t}})}
 // volcano you roll into: after a short rumble it erupts and fires you along an arc to `to` (T seconds)
 const coneM=new THREE.MeshLambertMaterial({color:0x4a2e28,flatShading:true});
@@ -1597,16 +1597,15 @@ const STAGES=[
 /* ---------- WORLD 2 ---------- */
 {name:'ビューン！ダッシュパーク',theme:'park',time:150,song:'park',diff:'★★★☆☆',camWide:p=>p.z<-4&&p.z>-150&&p.y<2,
  route:[[0,0,2.5],[0,0,-40],[0,0,-100],[0,0,-145],[0,.9,-152],[0,0,-173],[0,0,-188],[0,0,-203],[0,0,-222],[0,0,-235],[3.4,0,-250],[3.4,0,-258],[3.4,1.2,-269],[3.4,2.4,-278],[3.4,3.6,-287],[3.4,4,-300],[3.4,4.9,-322],[3.4,4,-338],[3.4,4,-342]],
- tips:[[0,0,-1.5,2.4,'<b>ダッシュ板</b>に乗ると<b>ビューン</b>と加速！ トゲを<b>左右によけながら</b>かけぬけよう',null,[[0,0,-6],[0,1,-16]]],
+ tips:[[0,0,-1.5,2.4,'<b>ダッシュ板</b>に乗ると<b>ビューン</b>と加速！ トゲを<b>左右によけながら</b>かけぬけよう',null,[[0,0,-6],[-3,1,-60]]],
   [0,0,-189.5,2.2,'<b>ピコピコハンマー</b>がゆれてるよ。当たると<b>ふっとばされる</b>！ タイミングを見て通りぬけよう',null,[[0,1,-196]]],
   [0,0,-228.5,2,'ダッシュ板から<b>一回転コースター</b>へ！ <b>まっすぐ</b>つっこめばぐるっと回れるよ',null,[[0,0,-232],[1.7,6.4,-242]]]],
  build(){
   addBox({p:[0,-.5,0],s:[10,1,7],pal:'candy'});
   // speedway: full-width dash strips, a spiked centre divider, then half-width spike blocks left/right
   road([0,0,-3.5],[0,0,-150.2],10,'pop');rail([0,0,-3.5],[0,0,-150.2],10,-1);rail([0,0,-3.5],[0,0,-150.2],10,1);
-  for(const z of[-6,-42,-70,-94,-118,-141])addDash(0,0,z,0,-1,9.6,2.4,16);
-  for(const z of[-16,-22,-28,-34])addSpikeBlock(0,0,z,1.2,1.2).knock=1.6;
-  for(const[z,sd]of[[-62,-1],[-86,1],[-110,-1],[-134,1]])addSpikeBlock(sd*2.55,0,z,4.6,1.2).knock=1.6;
+  for(const z of[-6,-40,-76,-112,-141])addDash(0,0,z,0,-1,9.6,2.4,24,true);
+  for(const[z,sd]of[[-60,-1],[-96,1],[-130,-1]])addSpikeBlock(sd*3,0,z,3.6,1.2).knock=1.6;
   // ramp jump over the gap
   {const k=road([0,0,-149.8],[0,.9,-153],6,'lemon');k.spring={to:new V3(0,0,-173),T:1.05};k.sT=-9;k.ssnd='launch';jumpMark(0,.9,-153,6)}
   addBox({p:[0,-.5,-178],s:[10,1,24],pal:'candy'});rail([0,0,-166],[0,0,-190],10,-1);rail([0,0,-166],[0,0,-190],10,1);
@@ -1627,11 +1626,11 @@ const STAGES=[
   addBox({p:[3.4,.1,-287],s:[3,5,3],pal:'lemon'});addTramp(3.4,3.6,-287,1.3,0,[3.4,4,-297.5],.95);
   // last dash and the big jump into the goal
   road([3.4,4,-294],[3.4,4,-320.2],7,'pop');rail([3.4,4,-294],[3.4,4,-320.2],7,-1);rail([3.4,4,-294],[3.4,4,-320.2],7,1);
-  addDash(3.4,4,-303,0,-1,6.6,2.4,17);
+  addDash(3.4,4,-303,0,-1,6.6,2.4,25,true);
   {const k=road([3.4,4,-319.8],[3.4,4.9,-323],6,'lemon');k.spring={to:new V3(3.4,4,-338),T:1.1};k.sT=-9;k.ssnd='launch';jumpMark(3.4,4.9,-323,6)}
   addBox({p:[3.4,3.5,-345],s:[11,1,22],pal:'goal'});
   addGoal(3.4,4,-342);
-  gemsAt([[-2.6,0,-19],[2.6,0,-19],[-2.6,0,-31],[2.6,0,-31],[1.6,0,-62],[-1.6,0,-86],[1.6,0,-110],[-1.6,0,-134],
+  gemsAt([[-2.6,0,-19],[2.6,0,-19],[-2.6,0,-31],[2.6,0,-31],[1.6,0,-60],[-1.6,0,-96],[1.6,0,-130],[0,0,-146],
    ...this.jump1,[0,0,-196],[0,0,-202.5],[0,0,-209],[0,0,-222],
    [.85,2.55,-244.7],[1.7,5.25,-242],[2.55,2.55,-239.3],
    ...this.arcs,...this.jump2]);
