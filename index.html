@@ -141,6 +141,12 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 .stg.t-dusk{background:linear-gradient(#ffc6a8,#e8709a);color:#fff;text-shadow:0 2px 0 #6a1a40}
 .stg.t-night{background:linear-gradient(#5a6ad0,#1e2a6a);color:#fff;text-shadow:0 2px 0 #0a0f30}
 .stg.t-lava{background:linear-gradient(#ffb36b,#e0482a);color:#fff;text-shadow:0 2px 0 #5a1208}
+.stg{position:relative}
+.stg .clr{position:absolute;top:-11px;left:-8px;transform:rotate(-12deg);background:#ffd23f;color:var(--ink);text-shadow:none;border:3px solid var(--ink);border-radius:10px;padding:1px 7px;font:800 13px 'Baloo 2',sans-serif;letter-spacing:.04em;box-shadow:0 2px 0 var(--ink)}
+.stg .gst{position:absolute;top:-14px;right:-10px;font-size:26px;line-height:1;color:#ffd23f;-webkit-text-stroke:2.5px var(--ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--ink);transform:rotate(10deg)}
+.stg .clr[hidden],.stg .gst[hidden]{display:none}
+#rThanks{font:800 16px 'M PLUS Rounded 1c',sans-serif;line-height:1.55;color:var(--ink);background:linear-gradient(#fff6c8,#ffe27a);border:3px solid var(--ink);border-radius:16px;padding:10px 14px;max-width:min(420px,84vw);white-space:pre-line}
+#rThanks[hidden]{display:none}
 .stg:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ink)}
 .big{pointer-events:auto;min-width:200px;min-height:56px;padding:6px 26px;border-radius:999px;border:4px solid var(--ink);background:linear-gradient(#ffe36e,#ffb800);color:var(--ink);font:800 24px 'M PLUS Rounded 1c',sans-serif;box-shadow:0 7px 0 var(--ink);cursor:pointer}
 .big:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ink)}
@@ -213,6 +219,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
       <dt>ジェム</dt><dd id="rGem">0</dd>
       <dt>スコア</dt><dd id="rScore" class="score">0</dd>
     </dl>
+    <p id="rThanks" hidden></p>
     <div class="btnrow">
       <button id="bNext" class="big">次のステージ</button>
       <button id="bAgain" class="big alt">もう一度</button>
@@ -1051,7 +1058,7 @@ const STAGES=[
 ];
 let SI=0,introCurve=null;
 {const box=$('stgs');STAGES.forEach((S,i)=>{const b=document.createElement('button');b.className='stg t-'+S.theme;b.dataset.i=i;
-  b.innerHTML=`<b>STAGE ${i+1}</b><span>${S.name}</span><em>${S.diff}</em>`;box.appendChild(b)})}
+  b.innerHTML=`<i class="clr" hidden>CLEAR</i><i class="gst" hidden>★</i><b>STAGE ${i+1}</b><span>${S.name}</span><em>${S.diff}</em>`;box.appendChild(b)})}
 function buildStage(i){floorN=0;
   SI=i;const S=STAGES[i];
   for(const c of [...stageG.children])stageG.remove(c);
@@ -1662,13 +1669,24 @@ function win(){
   setState('goal');tape.visible=false;burst(new V3(pos.x,pos.y+.5,pos.z));duck(.18,.05);setTimeout(()=>{if(state==='goal'||state==='result')duck(.45,.4)},1600);sfx('goal');say('GOAL!!');
   sparkle(tmp.set(pos.x,pos.y+.6,pos.z),0xffe680,24,5);
 }
+// progress: which stages are cleared, and which were cleared with every gem (kept on this device)
+let PROG={c:[],g:[]};try{const v=JSON.parse(localStorage.getItem('chiikoroProg'));if(v&&Array.isArray(v.c)&&Array.isArray(v.g))PROG=v}catch(e){}
+function markStages(){document.querySelectorAll('.stg').forEach(b=>{const i=+b.dataset.i;b.querySelector('.clr').hidden=!PROG.c.includes(i);b.querySelector('.gst').hidden=!PROG.g.includes(i)})}
+function saveClear(i,allG){const n=STAGES.length,wasC=PROG.c.length>=n,wasG=PROG.g.length>=n;
+  if(!PROG.c.includes(i))PROG.c.push(i);if(allG&&!PROG.g.includes(i))PROG.g.push(i);
+  try{localStorage.setItem('chiikoroProg',JSON.stringify(PROG))}catch(e){}markStages();
+  const msgs=[];
+  if(!wasC&&PROG.c.length>=n)msgs.push('ぜんぶのステージをクリア！\nここまで あそんでくれて ほんとうにありがとう！');
+  if(!wasG&&PROG.g.length>=n)msgs.push('ジェムも ぜんぶコンプリート！！\nすみずみまで あそんでくれて\\nありがとう！\nちいころ より');
+  return msgs.join('\n\n')}
 function showResult(){
+  const thanks=saveClear(SI,gemsGot===gems.length);$('rThanks').textContent=thanks;$('rThanks').hidden=!thanks;if(thanks)setTimeout(()=>sfx('allgems'),400);
   const score=Math.round(T*100)*10+gemsGot*500+hp*1000;
   $('rT').textContent='CLEAR!';$('rTime').textContent=T.toFixed(2);$('rGem').textContent=gemsGot+' / '+gems.length;$('rScore').textContent=score.toLocaleString();
   $('bNext').hidden=SI>=STAGES.length-1;
   $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');
 }
-function gameOver(){$('rT').textContent='GAME OVER';$('rTime').textContent='-';$('rGem').textContent=gemsGot+' / '+gems.length;$('rScore').textContent='0';$('bNext').hidden=true;
+function gameOver(){$('rThanks').hidden=true;$('rT').textContent='GAME OVER';$('rTime').textContent='-';$('rGem').textContent=gemsGot+' / '+gems.length;$('rScore').textContent='0';$('bNext').hidden=true;
   $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');}
 function missDone(){begin(false)}
 function startStage(i){
@@ -2086,7 +2104,7 @@ function update(dt){
     charCv.push([k,cv.getContext('2d')]);
     b.addEventListener('click',()=>{row.querySelectorAll('.chr').forEach(x=>x.classList.toggle('on',x===b));applyChar(k);sfx('boing')})}
   CK=keep;CH=CHARS[keep];ballOn=keepBall;drawChars()}
-buildStage(0);resetRun();
+markStages();buildStage(0);resetRun();
 requestAnimationFrame(frame);
 }
 </script>
