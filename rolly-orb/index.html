@@ -601,9 +601,21 @@ function addDash(x,y,z,dx,dz,w,l,sp){const tx=new THREE.CanvasTexture(dashC);tx.
 // volcano you roll into: after a short rumble it erupts and fires you along an arc to `to` (T seconds)
 const coneM=new THREE.MeshLambertMaterial({color:0x4a2e28,flatShading:true});
 function addVolcano(x,y,z,to,T){
-  const cone=new THREE.Mesh(new THREE.CylinderGeometry(2.5,9,y+9.4,14,3,true),coneM);cone.position.set(x,(y-9)/2+.2,z);
-  {const pa=cone.geometry.attributes.position;for(let i=0;i<pa.count;i++){const yy=pa.getY(i);if(yy<(y+9.4)/2-.1){pa.setX(i,pa.getX(i)*(.9+Math.random()*.2));pa.setZ(i,pa.getZ(i)*(.9+Math.random()*.2))}}cone.geometry.computeVertexNormals()}
-  stageG.add(cone);
+  // craggy cone: concave flanks, ridges, colour from scorched black at the foot to glowing red at the lip
+  const H=y+9.4,mkCone=(rt,rb,h,cx,cz,sd)=>{const g=new THREE.CylinderGeometry(rt,rb,h,28,10,true),pa=g.attributes.position,col=[];
+    for(let i=0;i<pa.count;i++){const yy=pa.getY(i),k=(yy+h/2)/h,a=Math.atan2(pa.getZ(i),pa.getX(i));
+      const r=rt+(rb-rt)*Math.pow(1-k,1.6),rid=1+.09*Math.sin(a*7+sd)+.05*Math.sin(a*13+k*9+sd),j=k>.98?1:rid*(.94+Math.random()*.12);
+      pa.setX(i,Math.cos(a)*r*j);pa.setZ(i,Math.sin(a)*r*j);const c=new THREE.Color(0x231614).lerp(new THREE.Color(0x6a2a1c),Math.pow(k,1.4));if(k>.9)c.lerp(new THREE.Color(0xff5a1a),(k-.9)*6);col.push(c.r,c.g,c.b)}
+    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}));m.position.set(cx,-9+h/2,cz);stageG.add(m);return m};
+  mkCone(2.5,10,H,x,z,0);mkCone(1.2,6,H*.55,x-6.5,z-3,2);mkCone(.9,5,H*.4,x+6,z-4.5,4);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(2.5,.28,8,28),new THREE.MeshLambertMaterial({color:0x2a1a18,emissive:0xff4a10,emissiveIntensity:.5,flatShading:true}));rim.rotation.x=Math.PI/2;rim.position.set(x,y+.4,z);stageG.add(rim);
+  // glowing lava streams running down the flanks (not on the side with the ramp)
+  const streamM=new THREE.MeshBasicMaterial({color:0xff7a1a});
+  for(const a0 of[-2.2,-1.2,-.3,.7,2.6]){const pts=[];for(let i=0;i<=14;i++){const k=i/14,yy=y+.3-k*(y+9.3),r=(2.5+(10-2.5)*Math.pow(k,1.6))*(1+.09*Math.sin((a0)*7))+.2,a=a0+Math.sin(k*6+a0)*.12;
+      pts.push(new V3(x+Math.cos(a)*r,yy,z+Math.sin(a)*r))}
+    const tb=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),30,.22,5,false),streamM);stageG.add(tb)}
+  ticks.push(t=>{streamM.color.setRGB(1,.42+.12*Math.sin(t*2.5),.1)});
   addDisc(x,y,z,2.2,0,'obsid');
   const lava=new THREE.Mesh(new THREE.CircleGeometry(1.5,28),new THREE.MeshBasicMaterial({map:poolM.map}));lava.rotation.x=-Math.PI/2;lava.position.set(x,y+.03,z);stageG.add(lava);
   // rim all round except the way in (+z side)
@@ -615,7 +627,7 @@ function addVolcano(x,y,z,to,T){
     const inside=state==='play'&&Math.hypot(pos.x-x,pos.z-z)<1.6&&Math.abs(pos.y-R-y)<.5;
     if(inside&&t0===null&&t-fired>1.5){t0=t;sfx('fire',.6)}
     if(!inside&&t0!==null&&t-t0<.05)t0=null;
-    let heat=.35+.1*Math.sin(t*3);
+    let heat=.35+.1*Math.sin(t*3);if(Math.random()<.12)puff(tmp.set(x+(Math.random()-.5)*2,y+.8,z+(Math.random()-.5)*2),0x4a3e3c,1.6,new V3(.3,2.2,0),2.2);
     if(t0!==null){const u=t-t0;heat=.5+.5*u/.9;shake=Math.max(shake,.12+u*.15);if(Math.random()<.4)puff(tmp.set(x+(Math.random()-.5)*2,y+.4,z+(Math.random()-.5)*2),0x5a4a44,1,new V3(0,3,0),.9);
       if(u>.9){t0=null;fired=t;
         if(state==='play'&&Math.hypot(pos.x-x,pos.z-z)<2.4){pos.y=y+R+.6;vel.set((tv.x-pos.x)/T*1.04,(tv.y+R+.02-pos.y+.5*G*T*T)/T,(tv.z-pos.z)/T*1.04);springT=T+.15;springAir=true;grounded=false}
@@ -859,7 +871,7 @@ const STAGES=[
    [-13,2,-35],[-13,2,-40],[-13,2,-43.4],[-13,2,-47],[-13,2,-55.5],[-13,2,-62.5],[-13,2,-68.5],[-13,2,-75.5],[-22.5,2,-75.5],[-28.5,2,-75.5],[-31.5,2,-75.5],[-36,2.6,-75.5],[-40,3.5,-75.5],[-41.5,3.3,-74.3],[-41.5,3.3,-76.7]]);
  }},
 {name:'ほしぞらタワー',theme:'night',time:130,song:'night',diff:'★★★★☆',
- route:[[0,0,2.5],[4,0,-10],[8,0,-20],[0,1.5,-28],[-8,3,-20],[0,4.5,-12],[8,6,-20],[4,7,-27],[0,7,-20],[0,7,-30],[0,7,-40],[0,11,-47],[0,11,-55],[0,11,-65],[0,11,-73],[7,12.4,-84],[0,13.8,-91],[-7,15.3,-84],[0,16.6,-77],[7,18,-84],[7,18,-93]],
+ route:[[0,0,2.5],[4,0,-10],[8,0,-20],[0,1.5,-28],[-8,3,-20],[0,4.5,-12],[8,6,-20],[4,7,-27],[0,7,-20],[0,7,-30],[0,7,-40],[0,11,-47],[0,11,-55],[0,11,-65],[0,11,-73],[7,12.4,-84],[0,13.8,-91],[-7,15.3,-84],[0,16.6,-77],[7,18,-84],[7,10,-102],[7,2,-122]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'meadow'});
   path([[0,0,-3.4],[0,0,-7],[4,0,-10.2],[8,0,-13.6],[8,0,-20.2]],3,'grass2');
@@ -893,10 +905,12 @@ const STAGES=[
   road([0,11,-75.2],[0,11,-77],2.2,'mint');joint([0,11,-77],1.1,'mint');
   path(sp2,2.2,'mint',{ext:.3});
   addCyl({p:[0,8,-84],r:3,hh:9.5,seg:32,mat:new THREE.MeshLambertMaterial({color:0x4a5a8a})});
-  joint([7,18,-84],1.1,'mint');road([7,18,-84],[7,18,-90.6],2.2,'mint');
-  addBox({p:[7,17.5,-93],s:[5,1,5],pal:'goal'});
-  addGoal(7,18,-94.2);
-  gemsAt([[4,0,-10.2],...[3,6,9,12,15,18].map(i=>sp[i]),[-3.3,7,-20],[3.3,7,-20],[0,7,-29],[0,7,-37.7],[0,11,-43.4],[0,11,-50.5],[0,11,-55.4],[0,11,-65.3],[0,11,-72.8],...[4,8,12,16,20].map(i=>sp2[i]),[7,18,-88]]);
+  // ...and after climbing the tower, one long plunge down to the goal
+  joint([7,18,-84],1.1,'mint');road([7,18,-84],[7,18,-86.6],2.2,'mint');
+  road([7,18,-86.4],[7,2,-118.2],2.6,'goal');
+  addBox({p:[7,1.5,-127],s:[6,1,18],pal:'goal'});
+  addGoal(7,2,-124);
+  gemsAt([[4,0,-10.2],...[3,6,9,12,15,18].map(i=>sp[i]),[-3.3,7,-20],[3.3,7,-20],[0,7,-29],[0,7,-37.7],[0,11,-43.4],[0,11,-50.5],[0,11,-55.4],[0,11,-65.3],[0,11,-72.8],...[4,8,12,16,20].map(i=>sp2[i]),[7,14.8,-93],[7,10.4,-102],[7,6,-111]]);
  }},
 {name:'マグマ・ラッシュ',theme:'lava',time:100,song:'lava',diff:'★★★★☆',
  route:[[0,0,2.5],[2.4,0,-9],[0,0,-17.5],[0,0,-26],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,1,-71.5],[0,2,-81],[0,4,-96.5],[0,6,-112]],
@@ -1345,7 +1359,7 @@ const SONGS={
 };
 // evening and night: light rearrangements of the daytime song (same tune, different feel)
 const arrange=(base,o,kits,extra)=>{const sec={};for(const k in base.sec)sec[k]=Object.assign({},base.sec[k],{kit:kits[base.sec[k].kit]||base.sec[k].kit},extra);return Object.assign({},base,o,{sec})};
-SONGS.dusk=arrange(SONGS.sky,{bpm:124,swing:.2,lead:'soft',pl:900},{pop:'half',half:'light'},{pad:1});
+SONGS.dusk=arrange(SONGS.sky,{lead:'soft',pl:900},{},{pad:1});
 SONGS.night=arrange(SONGS.sky,{bpm:108,swing:.12,lead:'bell',bass:'soft',pl:700},{pop:'light',half:'light'},{pad:1,arp:1,mar:0});
 let SONG=null,SBARS=[],SMEL=[],songKey='';
 function buildSong(k){
@@ -1544,7 +1558,7 @@ function lavaHit(sy){lavaSurf=sy===undefined?LAVA_Y:sy;
   for(let i=0;i<8;i++)puff(tmp.set(pos.x+(Math.random()-.5)*2,lavaSurf+.5,pos.z+(Math.random()-.5)*2),0xdddddd,1.5+Math.random(),new V3(0,2+Math.random()*2,0),1.8);
 }
 function win(){
-  setState('goal');tape.visible=false;burst(new V3(pos.x,pos.y+.5,pos.z));musicStop();sfx('goal');say('GOAL!!');
+  setState('goal');tape.visible=false;burst(new V3(pos.x,pos.y+.5,pos.z));duck(.18,.05);setTimeout(()=>{if(state==='goal'||state==='result')duck(.45,.4)},1600);sfx('goal');say('GOAL!!');
   sparkle(tmp.set(pos.x,pos.y+.6,pos.z),0xffe680,24,5);
 }
 function showResult(){
@@ -1554,7 +1568,7 @@ function showResult(){
   $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');
 }
 function gameOver(){$('rT').textContent='GAME OVER';$('rTime').textContent='-';$('rGem').textContent=gemsGot+' / '+gems.length;$('rScore').textContent='0';$('bNext').hidden=true;
-  $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');musicStop();}
+  $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');}
 function missDone(){begin(false)}
 function startStage(i){
   initAudio();$('title').hidden=true;$('result').hidden=true;if(i!==SI)buildStage(i);lives=3;musicStart();begin(true);
