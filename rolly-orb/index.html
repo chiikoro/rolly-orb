@@ -1195,7 +1195,7 @@ function burst(at){
 }
 
 /* ============ PHYSICS ============ */
-const G=22,MAXT=.42,SUB=1/240;
+const G=22,MAXT=.42,SUB=1/240;let inpM=0;
 const pos=new V3(),vel=new V3(),grav=new V3(0,-G,0),groundN=new V3(0,1,0),groundV=new V3(),ZERO=new V3();
 const loc=new V3(),cl=new V3(),n=new V3(),sv=new V3(),vrel=new V3(),cp=new V3(),tq=new V3();
 let grounded=false,lastBump=0,clock=0,air=0,squish=0,squishV=0;
@@ -1222,7 +1222,8 @@ function resolve(c,pen){
     if(springAir&&!c.spring){springAir=false;vrel.x*=.25;vrel.z*=.25}
     grounded=true;groundN.copy(n);groundV.copy(sv);
     // light grip on floors that move sideways or spin (not on ones that only go up/down): enough to ride along, weak enough to roll off freely
-    if(c.w||c.lin.x*c.lin.x+c.lin.z*c.lin.z>1e-6){const vt=vrel.dot(n);tq.copy(vrel).addScaledVector(n,-vt);vrel.addScaledVector(tq,-Math.min(1,(c.grip||1.6)*SUB))}
+    // fades out while you steer, so it never fights your own rolling speed
+    if((c.w||c.lin.x*c.lin.x+c.lin.z*c.lin.z>1e-6)&&inpM<.95){const vt=vrel.dot(n);tq.copy(vrel).addScaledVector(n,-vt);vrel.addScaledVector(tq,-Math.min(1,(c.grip||1.6)*SUB*(1-inpM)))}
   }
   vel.copy(vrel).add(sv);
   if(c.spring&&n.y>.55&&state==='play'&&clock-c.sT>.4){const S=c.spring,T=S.T;c.sT=clock;
@@ -1757,10 +1758,6 @@ function portrait(k,t){
     else{const w=Math.sin(t*6+s)*2,ax=s*(sad?66:46)+w,ay=sad?-44:-80;
       g.fillStyle=lil;g.beginPath();g.moveTo(s*14,-40);g.lineTo(ax,ay);g.lineTo(s*56,-18);g.closePath();g.fill();g.stroke();
       g.fillStyle='#ffb3c8';g.beginPath();g.moveTo(s*22,-38);g.lineTo(s*.8*ax+s*0,ay*.8);g.lineTo(s*48,-24);g.closePath();g.fill()}}
-  // little arms peeking out at the sides, behind the head (like the character in the ball)
-  {const pw=k==='hot'?'#ffc4b0':'#'+CH.limb.toString(16).padStart(6,'0'),up=k==='happy'?-18:k==='panic'||k==='scared'?-8:0;
-   for(const s of[-1,1]){const px=s*(k==='happy'?58:54)+(k==='panic'?Math.sin(t*40+s)*3:0),py=30+up;
-     g.fillStyle=pw;g.lineWidth=5;g.strokeStyle=ink;g.beginPath();g.ellipse(px,py,12,10,s*-.5,0,7);g.fill();g.stroke()}}
   g.fillStyle=cream;g.beginPath();g.ellipse(0,0,58,50,0,0,7);g.fill();g.stroke();
   if(k!=='hot'&&CK==='chin'){g.save();g.beginPath();g.ellipse(0,0,55,47,0,0,7);g.clip();pEll(0,26,44,30,'#fbfbfe');g.restore()}
   if(k!=='hot'&&CK==='cat'){g.save();g.beginPath();g.ellipse(0,0,55,47,0,0,7);g.clip();g.fillStyle=CH.cap;g.beginPath();
@@ -1785,6 +1782,10 @@ function portrait(k,t){
     g.fillStyle='#7fd4ff';g.fillRect(-ex-3,ey+10,6,30+Math.sin(t*20)*4);g.fillRect(ex-3,ey+10,6,30+Math.cos(t*20)*4)}
   else if(k==='happy'){shut(-ex,1);shut(ex,1);if(CK==='usa')pBun(true);else{g.fillStyle='#7a1f3a';g.beginPath();g.moveTo(-12,10);g.quadraticCurveTo(0,32,12,10);g.closePath();g.fill();pEll(0,21,5,3,'#ff8fae')}}
   else if(k==='dizzy'){for(const s of[-1,1]){g.strokeStyle=ink;g.lineWidth=3;g.beginPath();for(let a=0;a<12;a+=.3){const r=a*.85;g.lineTo(s*ex+Math.cos(a+t*8)*r,ey+Math.sin(a+t*8)*r)}g.stroke()}pLine([[-8,16],[-4,13],[0,16],[4,13],[8,16]],3,ink)}
+  // little paws on the front, at the bottom of the face (like the character in the ball)
+  if(k!=='flat'){const pw=k==='hot'?'#ffc4b0':'#'+CH.limb.toString(16).padStart(6,'0'),up=k==='happy'?-8:k==='panic'||k==='scared'?-4:0;
+   for(const s of[-1,1]){const px=s*30+(k==='panic'?Math.sin(t*40+s)*3:0),py=42+up;
+     g.fillStyle=pw;g.lineWidth=4.5;g.strokeStyle=ink;g.beginPath();g.ellipse(px,py,12,10,s*.3,0,7);g.fill();g.stroke()}}
   g.restore();
   if(inBall){shellDraw(true,BX,BY,BR);g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.95)';g.beginPath();g.arc(BX,BY,BR,0,7);g.stroke();
     g.lineWidth=2;g.strokeStyle='#2a2232';g.beginPath();g.arc(BX,BY,BR+3,0,7);g.stroke();
@@ -1846,7 +1847,7 @@ function update(dt){
 
   fwd.set(-Math.sin(camYaw),0,-Math.cos(camYaw));right.set(-fwd.z,0,fwd.x);
   tilt.copy(fwd).multiplyScalar(inp.y).addScaledVector(right,inp.x);
-  const m=Math.min(1,tilt.length()),a=m*MAXT;
+  const m=Math.min(1,tilt.length()),a=m*MAXT;inpM=m;
   if(m>1e-4)tilt.normalize();
   grav.copy(tilt).multiplyScalar(G*Math.sin(a)*CH.acc);grav.y=-G*Math.cos(a);
 
