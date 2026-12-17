@@ -700,15 +700,16 @@ function rockGeo(r){const g=new THREE.IcosahedronGeometry(r,2),pa=g.attributes.p
     v.multiplyScalar(seen[key]);pa.setXYZ(i,v.x,v.y,v.z)}
   for(let f=0;f<pa.count;f+=3){const r0=Math.random(),c=r0<.08?[1,.42,.1]:r0<.3?[.26,.22,.2]:[.45+Math.random()*.08,.39+Math.random()*.06,.34+Math.random()*.05];for(let j=0;j<3;j++)col.push(...c)}
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();return g}
-function addBoulder(top,bot,g0,g1,spd,first){const r=.85,dx=bot[0]-top[0],dy=bot[1]-top[1],dz=bot[2]-top[2],L=Math.hypot(dx,dy,dz),D=.75,HD=14;
+function addBoulder(top,bot,spd){top=top.slice();bot=bot.slice();const r=.85,dx=bot[0]-top[0],dy=bot[1]-top[1],dz=bot[2]-top[2],L=Math.hypot(dx,dy,dz),D=.75,HD=14;
   // a burning meteor-rock: it drops out of the sky onto the top of the slope (red ring warns where), then rolls down
   const m=new THREE.Mesh(rockGeo(r),boulderM);m.castShadow=true;stageG.add(m);
   const F=[];for(let i=0;i<9;i++)F.push(fireSprite(stageG,.3));
   const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a1a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.7}));gl.scale.setScalar(3.2);stageG.add(gl);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1.2,28),new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.8,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(top[0],top[1]+.05,top[2]);stageG.add(ring);
-  // random timing: after each run, wait a random g0..g1 seconds before the next drop
-  let s0=first||0,prev=0;const per=1e9,ph=0;
-  ticks.push(t=>{if(t<prev-1e-6)s0=first||0;prev=t;if(t-s0>D+T){if(t-s0<D+T+.1)sparkle(tmp.set(bot[0],bot[1]+.3,bot[2]),0xff8a3a,6,3);s0=t+g0+Math.random()*(g1-g0)}});
+  // started by a spawner: go(t,x) drops it into lane x at time t
+  let s0=-1e9,done=true;
+  const rock={go(t,x){s0=t;done=false;top[0]=bot[0]=x;ring.position.x=x},busy:t=>t-s0<=D+T,reset(){s0=-1e9;done=true}};
+  ticks.push(t=>{if(!done&&t-s0>D+T){done=true;sparkle(tmp.set(bot[0],bot[1]+.3,bot[2]),0xff8a3a,6,3)}});
   const T=L/(spd||5.5),P=(t,o)=>{const u=t-s0;if(u<0)return null;
     if(u<D){const k=u/D;return o.set(top[0]-dx/L*4*(1-k),top[1]+r+HD*(1-k)*(1-k*.3),top[2]-dz/L*4*(1-k))}
     if(u>D+T)return null;const k=(u-D)/T;return o.set(top[0]+dx*k,top[1]+dy*k+r,top[2]+dz*k)};const q=new V3();let landed=false;
@@ -720,7 +721,15 @@ function addBoulder(top,bot,g0,g1,spd,first){const r=.85,dx=bot[0]-top[0],dy=bot
         sparkle(tmp.set(p.x,p.y-r+.2,p.z),0xff8a3a,14,5);for(let j=0;j<4;j++)puff(tmp.set(p.x,p.y-r+.3,p.z),0x5a4a44,1.2,new V3((Math.random()-.5)*3,1.5,(Math.random()-.5)*3),.9)}
       if(!fall&&Math.random()<.25)puff(tmp.set(p.x+(Math.random()-.5)*.8,p.y-r+.1,p.z),0x7a6656,.7,new V3((Math.random()-.5),.6,0),.6)}
     else F.forEach(f=>f.visible=false)});
-  zones.push(t=>{const p=P(t,q);if(!p||p.distanceTo(pos)>r+R-.05)return null;const v=new V3((pos.x-p.x)+(pos.x>p.x?1:-1)*.3,1.4,.5);v.fire=true;v.k=2.6;return v})}
+  zones.push(t=>{const p=P(t,q);if(!p||p.distanceTo(pos)>r+R-.05)return null;
+    // big knock: flung sideways and back down the slope
+    const v=new V3((pos.x-p.x)*1.4+(pos.x>p.x?1:-1)*.8,1.6,Math.sign(dz)*1.4);v.fire=true;v.k=7.5;return v});
+  return rock}
+// a slope that rocks keep dropping onto: lanes = x positions, pick(prevLane) chooses the next lane, gap() the wait (s)
+function addRockSlope(lanes,top,bot,spd,pick,gap){const pool=[];for(let i=0;i<5;i++)pool.push(addBoulder(top,bot,spd));
+  let next=1,prev=0,last=-1;
+  ticks.push(t=>{if(t<prev-1e-6){pool.forEach(r=>r.reset());next=1;last=-1}prev=t;
+    if(t>=next){const r=pool.find(r=>!r.busy(t));if(r){last=pick(last);r.go(t,lanes[last])}next=t+gap()}})}
 // trench across the floor that floods with magma now and then
 function addFlood(x,y,z,w,d,per,ph){const mat=new THREE.MeshBasicMaterial({map:poolM.map});
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y+.03,z);stageG.add(m);
@@ -960,13 +969,14 @@ const STAGES=[
   addBox({p:[0,-.5,-63.5],s:[7,1,4],pal:'rock2'});
   // slope with magma boulders rolling down at you (dodge left/right)
   road([0,0,-65.4],[0,2,-77.4],5,'rock');
-  addBoulder([-1.15,2,-77.2],[-1.15,0,-65.6],.3,1.3,5.5,0);addBoulder([1.15,2,-77.2],[1.15,0,-65.6],.3,1.3,5.5,1.8);
+  // left, right, left, right...
+  addRockSlope([-1.15,1.15],[0,2,-77.2],[0,0,-65.6],5.5,l=>l===0?1:0,()=>1.85);
   // rest stop after them
   addBox({p:[0,1.5,-81],s:[7,1,7],pal:'rock2'});
   // the long one: three lanes of boulders down a much longer slope, then the goal on top
   road([0,2,-84.4],[0,8,-120.7],5.6,'rock');
-  // two rocks per lane, each dropping again after a random wait (about one every 4s per lane, never in a fixed rhythm)
-  for(const [x,f] of [[-1.75,0],[0,1.3],[1.75,2.6]])for(const o of[0,4.2])addBoulder([x,8,-120.5],[x,2,-84.6],1,4.5,7,f+o+Math.random());
+  // one rock at a time into a random lane (never the same lane twice running), so there is always a way through
+  addRockSlope([-1.75,0,1.75],[0,8,-120.5],[0,2,-84.6],7,l=>{let n;do n=Math.floor(Math.random()*3);while(n===l);return n},()=>1.3+Math.random()*1)
   addBox({p:[0,7.5,-124.2],s:[7,1,7],pal:'goal'});
   addGoal(0,8,-126.2);
   gemsAt([[0,0,-4.6],[0,0,-8.4],[-2.8,0,-13.5],[2.8,0,-13.5],[0,0,-21.5],[0,0,-25.5],[0,0,-47.5],[0,0,-55.5],[-1.3,0,-63.5],
