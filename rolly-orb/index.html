@@ -321,7 +321,6 @@ const craters=[];
     craters.push(new V3(x,LAVA_Y+h-3,z));
   }
   const bm=new THREE.MeshLambertMaterial({color:0x3a2a26,flatShading:true});
-  for(let i=0;i<22;i++){const a=rnd()*6.28,d=30+rnd()*120;const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1+rnd()*3.5,0),bm);m.position.set(Math.cos(a)*d,LAVA_Y+1+rnd()*18,-50+Math.sin(a)*d);m.rotation.set(rnd()*3,rnd()*3,0);envLava.add(m)}
 }
 const smoke=[];
 for(let i=0;i<36;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,color:0x5a4a48,transparent:true,depthWrite:false}));s.userData={c:craters[i%craters.length],p:i/36};envLava.add(s);smoke.push(s)}
@@ -551,7 +550,7 @@ function spinBar(x,y,z,len,w,ph){
 
 /* ---------- spike, fire & sky hazards ---------- */
 // ticks: per-step visual/logic updaters; zones: hazards that are not solid (return a push-away vector when the ball is hit)
-let ticks=[],zones=[],hearts=[],hurtK=0;
+let ticks=[],zones=[],hurtK=0,hurtFire=false,onFire=0;
 const per_=(t,ph,per)=>((t+ph)%per+per)%per;
 function spikeAt(parent,x,y,z,dx,dy,dz){const sp=new THREE.Mesh(spikeGeo,spikeMat);sp.position.set(x,y,z);
   sp.quaternion.setFromUnitVectors(UP,_sv.set(dx,dy,dz).normalize());sp.castShadow=true;parent.add(sp);return sp}
@@ -591,66 +590,86 @@ function addPusher(x,y,z,dir,len,per,ph){
       c.pos.x=x+dir*len*k+j;c.lin.set(dir*v,0,0)}});c.knock=1.2;
   for(const zz of[-.45,0,.45])for(const yy of[-.25,.25])spikeAt(c.mesh,dir*1.18,yy,zz,dir,0,0);
   addBox({p:[x-dir*1.7,y+.6,z],s:[1.4,1.4,1.8],mat:[stTop,stTop,stTop,stBot,stTop,stTop],mc:'#5a6484'});return c}
-// recovery heart
-const heartTex=new THREE.CanvasTexture(canv(64,64,g=>{g.translate(32,34);g.fillStyle='#ff3d6a';g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(0,22);g.bezierCurveTo(-30,2,-22,-26,0,-12);g.bezierCurveTo(22,-26,30,2,0,22);g.fill();g.stroke();
-  g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(-10,-8,5,3,-.6,0,7);g.fill()}));
-function addHeart(x,y,z){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:heartTex,transparent:true}));sp.scale.setScalar(.95);sp.position.set(x,y+.8,z);stageG.add(sp);hearts.push({s:sp,y:y+.8,got:false})}
-// fire jet: smoulders, then roars up for a moment
-const flameGeo=new THREE.ConeGeometry(.62,1,14,1,true);flameGeo.translate(0,.5,0);
-const flameO=new THREE.MeshBasicMaterial({color:0xff5a14,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-const flameY=new THREE.MeshBasicMaterial({color:0xffe066,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-const ventM=new THREE.MeshLambertMaterial({color:0x3a2a26}),ventIn=new THREE.MeshBasicMaterial({color:0xff7a2a});
+// flame sprite texture (teardrop, white-hot core)
+const fireTex=new THREE.CanvasTexture(canv(64,128,g=>{const gr=g.createRadialGradient(32,94,2,32,84,50);gr.addColorStop(0,'rgba(255,255,235,1)');gr.addColorStop(.25,'rgba(255,232,100,.95)');
+  gr.addColorStop(.55,'rgba(255,120,24,.8)');gr.addColorStop(1,'rgba(190,30,0,0)');g.fillStyle=gr;g.beginPath();g.moveTo(32,2);g.bezierCurveTo(44,36,62,62,58,92);g.bezierCurveTo(54,122,10,122,6,92);g.bezierCurveTo(2,62,20,36,32,2);g.fill()}));
+function fireSprite(parent,cy){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:fireTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.center.set(.5,cy===undefined?.25:cy);parent.add(sp);return sp}
+// flames licking a point: n sprites, k in 0..1 = how far up its life each one is
+function flick(list,t,rate,H,W,ox,oy,oz,op){const n=list.length;for(let i=0;i<n;i++){const sp=list[i],k=((t*rate+i/n)%1+1)%1,w=W*(1-k*.55)*(.85+.3*Math.sin(i*5.1+t*13));
+  sp.position.set(ox+Math.sin(i*7.3+t*9)*.18*k*W,oy+k*H,oz+Math.cos(i*3.1+t*7)*.18*k*W);sp.scale.set(w,w*1.6,1);sp.material.opacity=(op||1)*(1-k)*(k<.08?k/.08:1);sp.visible=true}}
+const ventRock=new THREE.MeshLambertMaterial({color:0x3a2622,flatShading:true});
+// fire jet: a rocky mound with a glowing crack that smoulders, then roars up
 function addVent(x,y,z,per,ph){
   const g=new THREE.Group();g.position.set(x,y,z);stageG.add(g);
-  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.78,.9,.1,20),ventM);rim.position.y=.05;g.add(rim);
-  const hole=new THREE.Mesh(new THREE.CircleGeometry(.55,18),ventIn);hole.rotation.x=-Math.PI/2;hole.position.y=.11;g.add(hole);
-  const fo=new THREE.Mesh(flameGeo,flameO),fi=new THREE.Mesh(flameGeo,flameY);fi.scale.set(.55,1,.55);g.add(fo);g.add(fi);
-  const a=per-1.8;let was=false;
-  ticks.push(t=>{const u=per_(t,ph,per);let h=0;
-    if(u>=a&&u<a+.6)h=.25+Math.random()*.2;else if(u>=a+.6)h=3.4*Math.min(1,(u-a-.6)/.12)*(.88+Math.random()*.18);
-    fo.visible=fi.visible=h>0;fo.scale.y=h||1;fi.scale.y=(h||1)*.8;ventIn.color.setHex(h>1?0xffe066:0xff7a2a);
-    const on=u>=a+.6;if(on&&!was&&state==='play'&&Math.hypot(pos.x-x,pos.z-z)<16)sfx('fire');was=on});
+  const mg=new THREE.CylinderGeometry(.46,1,.36,9,2);const pa=mg.attributes.position;for(let i=0;i<pa.count;i++){const yy=pa.getY(i);if(yy>-.17){pa.setX(i,pa.getX(i)*(.85+Math.random()*.3));pa.setZ(i,pa.getZ(i)*(.85+Math.random()*.3));pa.setY(i,yy+Math.random()*.06)}}mg.computeVertexNormals();
+  const mound=new THREE.Mesh(mg,ventRock);mound.position.y=.18;mound.castShadow=mound.receiveShadow=true;g.add(mound);
+  for(let i=0;i<5;i++){const a=i*1.3+Math.random(),r=new THREE.Mesh(new THREE.DodecahedronGeometry(.13+Math.random()*.12,0),ventRock);r.position.set(Math.cos(a)*1.05,.06,Math.sin(a)*1.05);r.rotation.set(Math.random()*3,Math.random()*3,0);g.add(r)}
+  const crM=new THREE.MeshBasicMaterial({color:0xff6a1a});const cr=new THREE.Mesh(new THREE.CircleGeometry(.4,10),crM);cr.rotation.x=-Math.PI/2;cr.position.y=.37;g.add(cr);
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a1a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));gl.position.y=.5;g.add(gl);
+  const F=[];for(let i=0;i<16;i++)F.push(fireSprite(g));
+  const a=per-1.7;let was=false;
+  ticks.push(t=>{const u=per_(t,ph,per),warn=u>=a&&u<a+.6,fire=u>=a+.6;
+    if(fire){const rise=Math.min(1,(u-a-.6)/.15);flick(F,t,2.4,3.8*rise,1.15,0,.3,0)}
+    else if(warn){flick(F,t,1.6,.7,.55,0,.3,0,.8);for(let i=8;i<F.length;i++)F[i].visible=false}
+    else for(const f of F)f.visible=false;
+    const hot=fire?1:warn?.55+.45*Math.abs(Math.sin(u*14)):.25+.1*Math.sin(t*3);
+    crM.color.setRGB(1,.35+.6*hot,.1+.5*hot*hot);gl.scale.setScalar(1.2+hot*2.4);gl.material.opacity=.35+.6*hot;
+    if(warn&&Math.random()<.06)puff(tmp.set(x,y+.6,z),0x55443f,.7,new V3(0,1.2,0),1);
+    if(fire&&!was&&state==='play'&&Math.hypot(pos.x-x,pos.z-z)<16)sfx('fire');was=fire});
   zones.push(t=>{if(per_(t,ph,per)<a+.66)return null;const dx=pos.x-x,dz=pos.z-z;
-    if(dx*dx+dz*dz<1.05&&pos.y-y<3.6&&pos.y>y-.2)return new V3(dx,1,dz);return null})}
+    if(dx*dx+dz*dz<1.1&&pos.y-y<3.8&&pos.y>y-.2){const v=new V3(dx,1,dz);v.fire=true;return v}return null})}
 // pool of magma on the floor
 const poolC=canv(128,128,g=>{const gr=g.createRadialGradient(64,64,6,64,64,64);gr.addColorStop(0,'#fff09a');gr.addColorStop(.45,'#ffa11f');gr.addColorStop(.85,'#e8420e');gr.addColorStop(1,'#5a1a0a');g.fillStyle=gr;g.fillRect(0,0,128,128);
   for(let i=0;i<14;i++){g.fillStyle='rgba(120,30,10,.45)';g.beginPath();g.ellipse(Math.random()*128,Math.random()*128,4+Math.random()*9,3+Math.random()*5,Math.random()*3,0,7);g.fill()}});
 const poolM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(poolC)});
 function addPool(x,y,z,r){const m=new THREE.Mesh(new THREE.CircleGeometry(r,28),poolM);m.rotation.x=-Math.PI/2;m.position.set(x,y+.025,z);stageG.add(m);
-  const rim=new THREE.Mesh(new THREE.RingGeometry(r,r+.14,28),ventM);rim.rotation.x=-Math.PI/2;rim.position.set(x,y+.03,z);stageG.add(rim);
+  const rim=new THREE.Mesh(new THREE.RingGeometry(r,r+.14,28),ventRock);rim.rotation.x=-Math.PI/2;rim.position.set(x,y+.03,z);stageG.add(rim);
   ticks.push(t=>{m.rotation.z=t*.25;const k=.85+Math.sin(t*3+x)*.15;poolM.color.setRGB(1,k,k*.9)});
-  zones.push(()=>{const dx=pos.x-x,dz=pos.z-z;if(dx*dx+dz*dz<(r+.1)*(r+.1)&&pos.y-R<y+.25&&pos.y>y)return new V3(dx,1,dz);return null})}
+  zones.push(()=>{const dx=pos.x-x,dz=pos.z-z;if(dx*dx+dz*dz<(r+.1)*(r+.1)&&pos.y-R<y+.25&&pos.y>y){const v=new V3(dx,1,dz);v.fire=true;return v}return null})}
 // magma ball that leaps out of the lava on one side and dives back on the other, crossing the road at ball height
-const fbM=new THREE.MeshBasicMaterial({color:0xffa13a});
+const fbM=new THREE.MeshBasicMaterial({color:0xffc04a});
 function addFireball(x0,x1,z,y,per,ph){
-  const m=new THREE.Mesh(new THREE.SphereGeometry(.42,14,10),fbM);stageG.add(m);
-  const gl=sprite(0xff6a1f,2.2);m.add(gl);
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.36,14,10),fbM);stageG.add(m);
+  const F=[];for(let i=0;i<7;i++)F.push(fireSprite(m,.3));
+  const tr=[];for(let i=0;i<7;i++)tr.push(fireSprite(stageG,.5));
   const mk=new THREE.Mesh(new THREE.RingGeometry(.35,.55,20),new THREE.MeshBasicMaterial({color:0xff5a14,transparent:true,opacity:0,depthWrite:false}));
   mk.rotation.x=-Math.PI/2;mk.position.set((x0+x1)/2,y+.03,z);stageG.add(mk);
-  const T=1.8,P=t=>{const u=per_(t,ph,per);if(u>T)return null;const k=u/T;return _fb.set(x0+(x1-x0)*k,y-6+6.6*4*k*(1-k),z)};
-  ticks.push(t=>{const q=P(t),u=per_(t,ph,per);m.visible=!!q;if(q)m.position.copy(q);
-    mk.material.opacity=u>per-.8||u<T*.5?.25+.4*(Math.floor(u*10)%2):0;if(q&&Math.random()<.08)puff(tmp.copy(q),0x5a4a44,.6,new V3(0,.6,0),.7)});
-  zones.push(t=>{const q=P(t);if(!q||q.distanceTo(pos)>.42+R)return null;const v=new V3(pos.x-q.x,1,pos.z-q.z);v.k=2.6;return v})}
+  const T=1.8,P=(t,o)=>{const u=per_(t,ph,per);if(u>T)return null;const k=u/T;return (o||_fb).set(x0+(x1-x0)*k,y-6+6.6*4*k*(1-k),z)};
+  const tp=new V3();
+  ticks.push(t=>{const q=P(t),u=per_(t,ph,per);m.visible=!!q;if(q){m.position.copy(q);flick(F,t,3,.9,1.1,0,-.2,0)}
+    tr.forEach((sp,j)=>{const p2=P(t-(j+1)*.045,tp);sp.visible=!!p2&&!!q;if(p2){sp.position.copy(p2);const w=.95-j*.11;sp.scale.set(w,w*1.3,1);sp.material.opacity=.85-j*.11}});
+    mk.material.opacity=u>per-.8||u<T*.5?.25+.4*(Math.floor(u*10)%2):0});
+  zones.push(t=>{const q=P(t);if(!q||q.distanceTo(pos)>.4+R)return null;const v=new V3(pos.x-q.x,1,pos.z-q.z);v.fire=true;return v})}
 const _fb=new V3();
 // meteors fall around the ball while it is inside `area`; a red ring marks where they land
 const metGeo=new THREE.DodecahedronGeometry(.6,0),metM=new THREE.MeshLambertMaterial({color:0x4a2a22,emissive:0xff3a0a,emissiveIntensity:.55});
 function meteorZone(area,gy){
   let list=[],next=1,prev=0;
   ticks.push(t=>{
-    if(t<prev-1e-6){for(const m of list){stageG.remove(m.g);stageG.remove(m.r)}list=[];next=1}prev=t;
+    if(t<prev-1e-6){for(const m of list){stageG.remove(m.g);stageG.remove(m.r);m.F.forEach(f=>stageG.remove(f))}list=[];next=1}prev=t;
     if(state==='play'&&area(pos)&&t>next){next=t+1.05+Math.random()*.45;
       const tx=pos.x+vel.x*.7+(Math.random()-.5)*2.2,tz=pos.z+vel.z*.7+(Math.random()-.5)*2.2;
-      const g=new THREE.Mesh(metGeo,metM);g.castShadow=true;g.add(sprite(0xff7a2a,2.6));stageG.add(g);
+      const g=new THREE.Mesh(metGeo,metM);g.castShadow=true;stageG.add(g);const F=[];for(let j=0;j<9;j++)F.push(fireSprite(stageG,.15));
       const r=new THREE.Mesh(new THREE.RingGeometry(.9,1.25,28),new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.8,depthWrite:false}));
-      r.rotation.x=-Math.PI/2;r.position.set(tx,gy+.04,tz);stageG.add(r);list.push({g,r,tx,tz,t0:t})}
+      r.rotation.x=-Math.PI/2;r.position.set(tx,gy+.04,tz);stageG.add(r);list.push({g,r,tx,tz,t0:t,F})}
     for(let i=list.length-1;i>=0;i--){const m=list[i],k=(t-m.t0)/1.3;
       if(k<1){m.g.position.set(m.tx+4*(1-k),gy+.6+18*(1-k),m.tz-3*(1-k));m.g.rotation.x+=.05;m.r.scale.setScalar(1.4-.5*k);m.r.material.opacity=.45+.4*(Math.floor(k*14)%2);
+        m.F.forEach((f,j)=>{const b=j/9*.9;f.position.set(m.g.position.x+4*b,m.g.position.y+18*b-.2,m.g.position.z-3*b);const w=1.6*(1-j/11)*(.9+.2*Math.random());f.scale.set(w,w*1.5,1);f.material.opacity=.95-j*.08});
         if(Math.random()<.25)puff(tmp.copy(m.g.position),0x6a5048,.9,new V3(0,.4,0),.6);continue}
-      stageG.remove(m.g);stageG.remove(m.r);list.splice(i,1);
+      stageG.remove(m.g);stageG.remove(m.r);m.F.forEach(f=>stageG.remove(f));list.splice(i,1);
       const at=tmp.set(m.tx,gy+.3,m.tz);sparkle(at,0xff8a3a,16,6);for(let j=0;j<5;j++)puff(at,0x5a4a44,1.2,new V3((Math.random()-.5)*3,2,(Math.random()-.5)*3),1);
       const d=Math.hypot(pos.x-m.tx,pos.z-m.tz);if(state==='play'){sfx('slam',Math.max(.2,1-d/20));if(d<8)shake=Math.max(shake,.3*(1-d/8))}
-      if(state==='play'&&d<1.5&&Math.abs(pos.y-R-gy)<1.3&&!pendHurt){pendHurt=new V3(pos.x-m.tx,.8,pos.z-m.tz);hurtK=3.4}}
+      if(state==='play'&&d<1.5&&Math.abs(pos.y-R-gy)<1.3&&!pendHurt&&inv<=0){pendHurt=new V3(pos.x-m.tx,.8,pos.z-m.tz);hurtK=5.5;hurtFire=true}}
   })}
+// background meteors streaking down into the lava sea (scenery)
+function skyMeteors(){let list=[],next=0,prev=0;
+  ticks.push(t=>{if(t<prev-1e-6){for(const m of list){stageG.remove(m.g);m.F.forEach(f=>stageG.remove(f))}list=[];next=0}prev=t;
+    if((state==='play'||state==='ready')&&t>next&&list.length<5){next=t+.8+Math.random()*.9;const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),d=28+Math.random()*45,sd=(Math.random()-.5)*70,ex=pos.x+fx*d-fz*sd,ez=pos.z+fz*d+fx*sd;
+      const g=new THREE.Mesh(metGeo,metM);g.scale.setScalar(1.6);stageG.add(g);const F=[];for(let j=0;j<8;j++)F.push(fireSprite(stageG,.15));list.push({g,F,ex,ez,t0:t,dx:(Math.random()-.5)*30})}
+    for(let i=list.length-1;i>=0;i--){const m=list[i],k=(t-m.t0)/2.6;
+      if(k>=1){stageG.remove(m.g);m.F.forEach(f=>stageG.remove(f));list.splice(i,1);sparkle(tmp.set(m.ex,LAVA_Y+.5,m.ez),0xff8a3a,10,7);continue}
+      const px=m.ex+m.dx*(1-k),py=LAVA_Y+55*(1-k);m.g.position.set(px,py,m.ez);m.g.rotation.y+=.03;
+      m.F.forEach((f,j)=>{const b=j/8*.12;f.position.set(px+m.dx*b,py+55*b,m.ez);const w=3.4*(1-j/10);f.scale.set(w,w*1.6,1);f.material.opacity=.9-j*.09})}})}
 // platform that blinks in and out of existence
 function addBlink(x,y,z,s,per,ph,pal){
   return addBox({p:[x,y-.3,z],s:[s,.6,s],pal,mc:'#bfa6ff',move:(c,t)=>{const u=per_(t,ph,per),on=u<per*.62;c.off=!on;c.mesh.visible=on&&!(u>per*.62-.75&&Math.floor(u*12)%2)}})}
@@ -792,16 +811,16 @@ const STAGES=[
   addStomp(0,-33.2,0,0);addStomp(0,-37.5,0,.75);addStomp(0,-41.8,0,1.5);
   addBox({p:[0,-.5,-47.5],s:[7,1,4],pal:'rock2'});
   // fire jets roar up one after another
-  addVent(-2.3,0,-47.5,3,0);addVent(0,0,-47.5,3,1);addVent(2.3,0,-47.5,3,2);
+  addVent(-2.4,0,-46.6,3.1,0);addVent(.5,0,-48.7,2.7,1.3);addVent(2.5,0,-46.3,3.4,.6);
   // sliding floors: wide, slow, almost in step and touching, so you can ride them across
   const W2=Math.PI*2/8;
   for(let k=0;k<3;k++)addBox({p:[0,-.3,-51.5-4*k],s:[4.2,.6,4.05],pal:'obsid',move:(c,t)=>{const a=t*W2+k*.18;c.pos.x=1.8*Math.sin(a);c.lin.set(1.8*W2*Math.cos(a),0,0)}});
   addBox({p:[0,-.5,-63.5],s:[7,1,4],pal:'rock2'});
-  addVent(0,0,-63.5,2.6,0);addPool(-2.6,0,-63.5,.85);addPool(2.6,0,-63.5,.85);
+  addVent(.7,0,-63.1,2.9,0);addPool(-2.6,0,-63.9,.8);addPool(2.7,0,-63.2,.75);
   road([0,0,-65.4],[0,2,-77.4],2.8,'rock');
   addBox({p:[0,1.5,-78.6],s:[2.6,1,2.6],pal:'basalt'});
   path([[0,2,-79.6],[2.6,2,-81.6],[3.6,2,-84.6],[1.2,2,-87.6],[-2.6,2,-88.8],[-3.8,2,-91.6],[-1.8,2,-94.4]],2,'rock');
-  addVent(3.6,2,-84.6,3.2,0);addVent(-3.8,2,-91.6,3.2,1.6);
+  addVent(3.3,2,-84.3,2.9,.4);addVent(-3.6,2,-91.3,3.5,1.9);
   addBox({p:[0,1.5,-97],s:[6,1,6],pal:'goal'});
   addPool(-1.8,2,-97.6,.7);addPool(1.8,2,-97.6,.7);
   addGoal(0,2,-99.5);
@@ -829,14 +848,13 @@ const STAGES=[
   addLift(4,-47.6,0,4,3,6.5,0,'obsid');
   addBox({p:[4,1.5,-51.6],s:[3.4,5,5],pal:'basalt'});
   path([[4,4,-54],[4,4,-57],[1.5,4,-60],[1.5,4,-63],[4,4,-66],[4,4,-69.2]],1.8,'rock');
-  addHeart(4,4,-55.5);
   // narrow maze over the lava while meteors rain down (red rings show where they land)
   const ME=[[4,-70,7,-70],[7,-70,7,-73],[7,-73,7,-76],[7,-76,4,-76],[4,-76,1,-76],[1,-76,1,-79],[1,-79,1,-82],[1,-82,4,-82],[4,-82,7,-82],[7,-82,7,-85],[7,-85,7,-88],[7,-88,4,-88],
     [4,-70,1,-70],[1,-70,1,-73],[7,-73,10,-73],[10,-73,10,-76],[4,-76,4,-79],[1,-82,-2,-82],[-2,-82,-2,-85],[4,-82,4,-85],[7,-88,10,-88]];
   const MN=new Set();for(const [a,b,c,d] of ME){road([a,4,b],[c,4,d],1.5,'rock');MN.add(a+','+b);MN.add(c+','+d)}
   for(const k of MN){const [x,z]=k.split(',').map(Number);addBox({p:[x,3.5,z],s:[1.5,1,1.5],pal:'basalt'})}
   road([4,4,-88],[4,4,-91.2],1.5,'rock');
-  meteorZone(p=>p.z<-68.5&&p.z>-90.5,4);
+  meteorZone(p=>p.z<-50.5&&p.z>-90.5,4);skyMeteors();
   addBox({p:[4,3.5,-94],s:[6,1,6],pal:'goal'});
   addGoal(4,4,-95.5);
   gemsAt([[1.6,0,-9],[4.6,0,-10.4],[10.5,0,-10.4],[13.5,0,-10.4],[20,0,-26.4],[4,0,-31],[4,0,-37.6],[4,0,-44.4],[4,4,-47.6],
@@ -849,7 +867,7 @@ let SI=0,introCurve=null;
 function buildStage(i){
   SI=i;const S=STAGES[i];
   for(const c of [...stageG.children])stageG.remove(c);
-  cols=[];gems=[];bumpers=[];stompers=[];belts=[];ticks=[];zones=[];hearts=[];
+  cols=[];gems=[];bumpers=[];stompers=[];belts=[];ticks=[];zones=[];
   applyTheme(S.theme);makeGemMats(S.theme);
   S.build();
   ring=new THREE.Mesh(new THREE.RingGeometry(1,1.25,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75}));
@@ -984,6 +1002,7 @@ shell.renderOrder=2;ballG.add(shell);
 const ballShadowCaster=new THREE.Mesh(new THREE.SphereGeometry(R*.92,12,10),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));
 ballShadowCaster.castShadow=true;ballG.add(ballShadowCaster);
 const starShape=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?.045:.11,a=i/10*Math.PI*2-Math.PI/2;i?starShape.lineTo(Math.cos(a)*r,Math.sin(a)*r):starShape.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+const burnF=[];{const bg2=new THREE.Group();ballG.add(bg2);for(let i=0;i<12;i++)burnF.push(fireSprite(bg2,.2))}
 const starsG=new THREE.Group();starsG.position.y=.22;poco.add(starsG);
 for(let i=0;i<3;i++)starsG.add(new THREE.Mesh(new THREE.ShapeGeometry(starShape),new THREE.MeshBasicMaterial({color:0xffe14a,side:THREE.DoubleSide})));
 starsG.visible=false;
@@ -1333,11 +1352,11 @@ function hpHud(pop){[...$('hp').children].forEach((h,i)=>{h.classList.toggle('of
 function resetRun(){
   $('gemC').classList.remove('all');cheerT=0;
   const S=STAGES[SI];
-  camHold=0;camSpin=0;pos.set(0,R+.02,2.5);lastGY=.5;lastGP.set(0,.5,2.5);camY=.5;vel.set(0,0,0);springT=0;springAir=false;camYaw=0;lt=0;T=S.time;gemsGot=0;lastTick=99;hp=3;inv=0;shake=0;crushC=null;pendHurt=pendCrush=null;twinkled=false;combo=0;
+  camHold=0;camSpin=0;pos.set(0,R+.02,2.5);lastGY=.5;lastGP.set(0,.5,2.5);camY=.5;vel.set(0,0,0);springT=0;springAir=false;camYaw=0;lt=0;T=S.time;gemsGot=0;lastTick=99;hp=3;inv=0;shake=0;crushC=null;pendHurt=pendCrush=null;onFire=0;hurtFire=false;twinkled=false;combo=0;
   world.quaternion.identity();shell.quaternion.identity();shell.visible=true;ballG.visible=true;
   poco.rotation.set(0,0,0);poco.scale.set(1,1,1);poco.position.set(0,-.17,0);poco.visible=true;goalUp=false;gVy=0;
   if(charred){charred=false;setChar(false)}
-  hearts.forEach(h=>{h.got=false;h.s.visible=true});gems.forEach(g=>{g.got=false;g.k=0;g.g.visible=true;g.g.scale.setScalar(1)});
+  gems.forEach(g=>{g.got=false;g.k=0;g.g.visible=true;g.g.scale.setScalar(1)});
   if(tape)tape.visible=true;confetti.visible=false;clearParts();starsG.visible=false;moveAll(0);stompers.forEach(s=>s.down=false);hpHud();duck(.45);
 }
 function setState(s){state=s;stateT=0;if(s!=='play')hideTip()}
@@ -1386,7 +1405,8 @@ function hurt(nrm){
   if(inv>0)return;
   hp--;hpHud(true);inv=1.8;shake=.45;flash();sfx('hurt');faceHold=1;faceHoldK='hurt';cryDrops(4);
   tmp.copy(nrm);tmp.y=0;if(tmp.lengthSq()<1e-4)tmp.set(Math.sin(camYaw),0,Math.cos(camYaw));tmp.normalize();
-  const kb=(hurtK||5)*CH.kb;hurtK=0;vel.addScaledVector(tmp,kb);vel.y=Math.max(vel.y,Math.min(4.5,kb));
+  const fireHit=hurtFire;hurtFire=false;const kb=(hurtK||(fireHit?6.5:5))*CH.kb;hurtK=0;
+  if(fireHit){onFire=1.5;say('アチッ！！',1);sfx('fire');sparkle(new V3().copy(pos),0xff8a3a,14,4)}vel.addScaledVector(tmp,kb);vel.y=Math.max(vel.y,Math.min(4.5,kb));
   if(hp<=0){setState('ko');say('ダウン…<small>もう、むり…</small>',1);sfx('ko');duck(.12,.3)}
 }
 function crush(c){
@@ -1597,7 +1617,7 @@ function titleOrb(){const a=-clock*1.6;shQ.setFromAxisAngle(_zA,a).multiply(_tq.
 function hudTick(dt,hv){cheerT-=dt;hudAcc+=dt;if(hudAcc<.05)return;hudAcc=0;
   shell.getWorldQuaternion(shQ);camQi.copy(camera.quaternion).invert();shQ.premultiply(camQi);ballOn=shell.visible&&ballG.visible;
   let k='norm';
-  if(state==='lava')k='hot';else if(state==='crush')k='flat';else if(state==='ko')k='dizzy';
+  if(state==='lava'||onFire>0)k='hot';else if(state==='crush')k='flat';else if(state==='ko')k='dizzy';
   else if(state==='fall'||state==='timeup')k='scared';else if(state==='goal'||state==='result')k='happy';
   else if(cheerT>0&&state==='play')k='happy';else if(inv>0||faceHold>0)k='hurt';else if(state==='play'&&T<=10)k='panic';else if(hv>8)k='fast';
   portrait(k,clock);if(k!==pKey){pKey=k;const l=$('faceL');l.textContent=PLBL[k];l.classList.toggle('on',!!PLBL[k])}
@@ -1634,10 +1654,11 @@ function update(dt){
   else if(['ready','play','goal','fall','ko'].includes(state)&&!goalUp){
     acc+=dt;let k=0;while(acc>=SUB&&k<14){step(SUB);acc-=SUB;k++;if(pendCrush)break}if(k>=14)acc=0;
   }
-  if(state==='play'&&inv<=0&&!pendHurt&&!pendCrush)for(const z of zones){const v=z(lt);if(v){pendHurt=v;hurtK=v.k||0;break}}
+  if(state==='play'&&inv<=0&&!pendHurt&&!pendCrush)for(const z of zones){const v=z(lt);if(v){pendHurt=v;hurtK=v.k||0;hurtFire=!!v.fire;break}}
   if(pendCrush){const c=pendCrush;pendCrush=null;pendHurt=null;crush(c)}
   else if(pendHurt){const h=pendHurt;pendHurt=null;if(state==='play')hurt(h)}
-  air=grounded?0:air+dt;inv=Math.max(0,inv-dt);comboT-=dt;if(comboT<=0)combo=0;
+  air=grounded?0:air+dt;inv=Math.max(0,inv-dt);onFire=Math.max(0,onFire-dt);
+  if(onFire>0){flick(burnF,clock,2.2,1.3*Math.min(1,onFire),1.1*Math.min(1,onFire+.3),0,-.2,0);if(Math.random()<dt*14)puff(tmp.set(pos.x,pos.y+.6,pos.z),0x4a3c38,.8,new V3(0,1.5,0),.9)}else if(burnF[0].visible)burnF.forEach(f=>f.visible=false);comboT-=dt;if(comboT<=0)combo=0;
 
   if(m>1e-4){axis.crossVectors(UP,tilt).normalize();qT.setFromAxisAngle(axis,a*.85)}else qT.identity();
   world.quaternion.slerp(state==='play'?qT:qT.identity(),ease(9,dt));
@@ -1734,7 +1755,6 @@ function update(dt){
   }else if(state==='play'){
     T-=dt;checkTips();if(grounded){lastGY=pos.y;lastGP.copy(pos)}
     const s=Math.ceil(T);if(T<=10&&s!==lastTick&&s>0){lastTick=s;sfx('tick')}
-    for(const h of hearts){if(h.got)continue;h.s.position.y=h.y+Math.sin(clock*3)*.12;if(hp<3&&h.s.position.distanceToSquared(pos)<.9){h.got=true;h.s.visible=false;hp++;hpHud(true);sfx('allgems');sparkle(tmp.copy(h.s.position),0xff6a8a,18,4);say('ハート回復！');faceHold=1;faceHoldK='happy'}}
     for(const g of gems)if(!g.got&&g.g.position.distanceToSquared(pos)<.72){g.got=true;gemsGot++;sfx('gem');combo++;comboT=1.6;
       sparkle(g.g.position,GEMC[STAGES[SI].theme][2],14);sparkle(g.g.position,0xffffff,6,2);
       const gc=$('gemC');gc.classList.remove('bump');void gc.offsetWidth;gc.classList.add('bump');
