@@ -1272,24 +1272,30 @@ const tgtTex=new THREE.CanvasTexture(canv(512,512,g=>{const C=['#ff3d5a','#fffff
 const tgtHitTex=new THREE.CanvasTexture(canv(512,512,g=>{const C=['#ffd23f','#ffffff','#ffd23f','#ffffff','#ff3d5a'],R=[250,200,150,100,62];for(let i=0;i<5;i++){g.fillStyle=C[i];g.beginPath();g.arc(256,256,R[i],0,7);g.fill()}}));
 // a giant standing bullseye board (r = radius, ~3.5 = 7 m across). hit it anywhere: gem; hit the yellow middle: a second gem.
 // mv(t) -> x offset for a sliding board
-function addBigTarget(x,y,z,r,yaw,mv){yaw=yaw||0;const q=new Q().setFromAxisAngle(new V3(0,1,0),yaw),fx=Math.sin(yaw),fz=Math.cos(yaw);
+// mv(t) -> lateral offset, or [lateral, up] for a board that also moves up and down (it then hangs on an arm). floor: ground height for the legs
+function addBigTarget(x,y,z,r,yaw,mv,floor){yaw=yaw||0;floor=floor||0;const mvv=t=>{const o=mv(t);return Array.isArray(o)?o:[o,0]};const flies=mv&&Array.isArray(mv(0));const q=new Q().setFromAxisAngle(new V3(0,1,0),yaw),fx=Math.sin(yaw),fz=Math.cos(yaw);
   const face=new THREE.MeshLambertMaterial({map:tgtTex,transparent:true,alphaTest:.5});
   const c=addBox({p:[x,y,z],s:[r*2,r*2,.5],mat:invM,q,mc:'#ff3d5a',
-    move:mv?(c,t)=>{const o=mv(t),o2=mv(t+.01);c.pos.set(x+o*fz,y,z-o*fx);c.lin.set((o2-o)*100*fz,0,-(o2-o)*100*fx)}:null});c.soft=true;
+    move:mv?(c,t)=>{const[o,u]=mvv(t),[o2,u2]=mvv(t+.01);c.pos.set(x+o*fz,y+u,z-o*fx);c.lin.set((o2-o)*100*fz,(u2-u)*100,-(o2-o)*100*fx)}:null});c.soft=true;
   // legs and a back frame (look only, they ride with the board)
-  for(const sd of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,y+.6,8),hamStick);p.position.set(sd*r*.55,-(y)/2-.3,-.45);c.mesh.add(p)}
+  if(!flies)for(const sd of[-1,1]){const h=y-floor+.6;const p=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,h,8),hamStick);p.position.set(sd*r*.55,-h/2+.3-.6+.3,-.45);p.position.y=-(y-floor)/2-.3;c.mesh.add(p)}
+  let arm=null;const hub=new V3(x-fx*1.1,y,z-fz*1.1);
+  if(flies){const hm=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.6,24),hamRed);hm.position.copy(hub);hm.quaternion.copy(q);hm.rotateX(Math.PI/2);stageG.add(hm);
+    arm=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,1,8),hamStick);stageG.add(arm);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,y-floor,8),hamStick);pole.position.set(hub.x,(y+floor)/2,hub.z);stageG.add(pole)}
   const body=new THREE.Mesh(new THREE.CylinderGeometry(r*1.02,r*1.02,.5,56),hamYel);body.rotation.x=Math.PI/2;body.castShadow=true;c.mesh.add(body);
   const fg=new THREE.Group();fg.position.z=.27;c.mesh.add(fg);
   const fm=new THREE.Mesh(new THREE.CircleGeometry(r*1.02,64),face);fg.add(fm);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(r*1.02,.18,8,64),hamYel);fg.add(rim);
   const gA=hiddenGem(x,y+r+.75,z),gB=hiddenGem(x+fx*.6,y,z+fz*.6);let wob=-9,armed=true;
-  ticks.push(t=>{const cx=c.pos.x,cz=c.pos.z;
-    if(!gA.got&&clock-wob>.3){gA.g.position.set(cx,y+r+.75,cz);gA.y=y+r+.75}if(!gB.got&&clock-wob>.3){gB.g.position.set(cx+fx*.6,y,cz+fz*.6);gB.y=y}
+  const bp=new V3();
+  ticks.push(t=>{const cx=c.pos.x,cz=c.pos.z,cy=c.pos.y;if(arm)band(arm,hub,bp.set(cx-fx*.3,cy,cz-fz*.3));
+    if(!gA.got&&clock-wob>.3){gA.g.position.set(cx,cy+r+.75,cz);gA.y=cy+r+.75}if(!gB.got&&clock-wob>.3){gB.g.position.set(cx+fx*.6,cy,cz+fz*.6);gB.y=cy}
     const k=Math.max(0,1-(clock-wob)/1.2);fg.scale.setScalar(1+Math.sin((clock-wob)*22)*.06*k);fg.rotation.z=Math.sin((clock-wob)*15)*.08*k;
     face.map=k>0&&Math.floor((clock-wob)*8)%2===0?tgtHitTex:tgtTex;
-    if(state!=='play')return;const dx=pos.x-cx,dy=pos.y-y,dz=pos.z-cz,al=dx*fx+dz*fz,sd=dx*fz-dz*fx,d=Math.hypot(sd,dy);
+    if(state!=='play')return;const dx=pos.x-cx,dy=pos.y-cy,dz=pos.z-cz,al=dx*fx+dz*fz,sd=dx*fz-dz*fx,d=Math.hypot(sd,dy);
     if(al>3.5)armed=true;
-    if(armed&&al<.25+R+.15&&al>-.3&&d<r+.2){armed=false;wob=clock;const at=tmp.set(cx+fx*.5,y,cz+fz*.5);
+    if(armed&&al<.25+R+.15&&al>-.3&&d<r+.2){armed=false;wob=clock;const at=tmp.set(cx+fx*.5,cy,cz+fz*.5);
       vel.x=fx*.8+c.lin.x;vel.z=fz*.8+c.lin.z;vel.y=Math.min(vel.y,0);
       if(d<r*.3){grabGem(gB);grabGem(gA);sfx('bull');wow(at,true)}else{grabGem(gA);sfx('hit');wow(at,false)}}});return c}
 // a big round landing island with a bullseye; land straight in the middle for the floating gem
@@ -1329,17 +1335,23 @@ function addSling(x,y,z,yaw0,ang,v0,v1,spread){spread=spread===undefined?.35:spr
   const predict=(pw,aim)=>{startOf(pw,aim,pp);pv.set(...vOf(pw,aim));const out=[];
     for(let n=1;n<=12*dots.length;n++){if(n>1)pv.y-=G_*GF*SUB;pv.multiplyScalar(1-.06*SUB);pp.addScaledVector(pv,SUB);if(n%12===0)out.push(pp.clone())}return out};
   forces.push(dt=>{
-    if(launchLock!==L){if(!launchLock&&state==='play'&&clock>L.cool&&Math.hypot(pos.x-x,pos.z-z)<1.05&&Math.abs(pos.y-R-y)<.4){launchLock=L;launchRet=null;L.pw=0;L.aim=0;L.set=0;L.lp=0;L.rel=false;L.from.copy(pos);sfx('set')}return}
+    if(launchLock!==L){if(!launchLock&&state==='play'&&clock>L.cool&&Math.hypot(pos.x-x,pos.z-z)<1.05&&Math.abs(pos.y-R-y)<.4){launchLock=L;launchRet=null;L.pw=0;L.aim=0;L.set=0;L.lp=0;L.rel=false;L.tch=false;L.from.copy(pos);sfx('set')}return}
     if(state!=='play'){launchLock=null;return}
     vel.set(0,0,0);springT=0;springAir=false;
     if(L.set<1){L.set=Math.min(1,L.set+dt/.22);startOf(0,0,wp);const u=L.set;pos.lerpVectors(L.from,wp,u*u*(3-2*u));pos.y+=Math.sin(u*Math.PI)*.8;camYaw=yaw0;camHold=.6;return}
+    // finger: a long drag (170 px = full power) for fine control; lifting the finger fires at once
+    const tch=touch.on&&!touch.cam;
+    if(L.tch&&!tch){L.tch=false;if(L.pw>.12){startOf(L.pw,L.aim,pos);vel.set(...vOf(L.pw,L.aim));launchLock=null;L.cool=clock+1;L.fly=true;springT=30;airCtl=0;springAir=true;grounded=false;
+      sfx('snap');sparkle(tmp.copy(pos),0xffe066,14,4);L.snap=clock;L.pw=0;return}L.pw=0}
+    L.tch=tch;
+    if(tch){const pl=Math.max(0,touch.ry||0)/170;L.pw+=(Math.min(1,pl)-L.pw)*Math.min(1,14*dt);L.aim+=(clamp(-(touch.rx||0)/170*spread*2,-spread,spread)*-1-L.aim)*Math.min(1,14*dt);startOf(L.pw,L.aim,pos);camYaw=yaw0+L.aim*.5;camHold=.6;return}
     const kd=keys.d,pull=Math.max(0,-inp.y),dp=(pull-(L.lp||0))/dt;L.lp=pull;
     // letting go (pull falling fast) freezes power and aim, so the shot is exactly what the dots showed
     if(kd||dp>0)L.rel=false;else if(dp<-2.5)L.rel=true;
     if(!L.rel){
       if(keys.l||keys.r)L.aim=clamp(L.aim-((keys.r||0)-(keys.l||0))*.7*dt,-spread,spread);
       else if(pull>.12)L.aim+=(clamp(inp.x*spread*1.4,-spread,spread)-L.aim)*Math.min(1,10*dt);
-      if(kd)L.pw=Math.min(1,L.pw+.85*dt);
+      if(kd)L.pw=Math.min(1,L.pw+.5*dt);
       else if(pull>.12)L.pw+=(Math.min(1,pull*1.15)-L.pw)*Math.min(1,10*dt);
     }
     if(!kd&&pull<=.12){
@@ -1614,9 +1626,10 @@ const STAGES=[
   // speedway: full-width dash strips, a spiked centre divider, then half-width spike blocks left/right
   road([0,0,-3.5],[0,0,-150.2],10,'pop');rail([0,0,-3.5],[0,0,-150.2],10,-1);rail([0,0,-3.5],[0,0,-150.2],10,1);
   for(const z of[-6,-40,-76,-112,-141])addDash(0,0,z,0,-1,9.6,2.4,24,true);
-  // spike rows: lanes L/C/R (-1/0/1); every row leaves a lane open, and changing lanes always gets a long run-up
-  for(const[z,ls]of[[-26,[0]],[-36,[-1]],[-50,[-1,0]],[-62,[-1]],[-82,[1]],[-94,[-1,1]],[-120,[0]],[-132,[0]]])
+  // spikes: lanes L/C/R (-1/0/1). a chicane, two gates with a gem in the gap, a sliding spike block, and side rows that make you change lane
+  for(const[z,ls]of[[-22,[0]],[-44,[-1,1]],[-72,[-1,0]],[-96,[1]],[-108,[-1,1]],[-130,[0]]])
     for(const l of ls)addSpikeBlock(l*3.3,0,z,2.8,1.2).knock=1.6;
+  {const c=addSpikeBlock(0,0,-58,3,1.2);c.knock=1.6;c.move=(c,t)=>{c.pos.x=Math.sin(t*2)*3.2;c.lin.set(Math.cos(t*2)*6.4,0,0)}}
   // ramp jump over the gap
   {const k=road([0,0,-149.8],[0,.9,-153],6,'lemon');k.spring={to:new V3(0,0,-173),T:1.05};k.sT=-9;k.ssnd='launch';jumpMark(0,.9,-153,6)}
   addBox({p:[0,-.5,-178],s:[10,1,24],pal:'candy'});rail([0,0,-166],[0,0,-190],10,-1);rail([0,0,-166],[0,0,-190],10,1);
@@ -1640,39 +1653,48 @@ const STAGES=[
   {const k=road([3.4,4,-319.8],[3.4,4.9,-323],6,'lemon');k.spring={to:new V3(3.4,4,-338),T:1.1};k.sT=-9;k.ssnd='launch';jumpMark(3.4,4.9,-323,6)}
   addBox({p:[3.4,3.5,-345],s:[11,1,22],pal:'goal'});
   addGoal(3.4,4,-342);
-  gemsAt([[3.3,0,-31],[0,0,-31],[3.3,0,-44],[3.3,0,-56],[0,0,-88],[0,0,-100],[-3.3,0,-126],[3.3,0,-126],
+  gemsAt([[0,0,-14],[0,0,-44],[3.3,0,-65],[-3.3,0,-86],[0,0,-101],[0,0,-108],[-3.3,0,-118],[3.3,0,-138],
    ...this.jump1,[0,0,-196],[0,0,-202.5],[0,0,-209],[0,0,-222],
    [.85,2.55,-244.7],[1.7,5.25,-242],[2.55,2.55,-239.3],
    ...this.arcs,...this.jump2]);
  },jump1:[[0,2.65,-158.8],[0,2.85,-161.4],[0,2.65,-164]],arcs:[[3.4,3,-263.7],[3.4,4.2,-273.5],[3.4,5.4,-282.5],[3.4,6,-292.3]],jump2:[[3.4,6.45,-324.9],[3.4,7.05,-329.1],[3.4,6.45,-332.9]]},
-{name:'ポーン！パチンコパーク',theme:'park',time:150,song:'park',diff:'★★★☆☆',
- route:[[0,0,2.5],[0,0,-8],[0,0,-21.6],[7,0,-21.6],[20.4,0,-21.6],[20.4,0,-27.5],[20.5,0,-41],[10.5,0,-41],[-3,0,-41],[-3,0,-47],[-3,2,-62],[-3,2,-64]],
+{name:'ポーン！パチンコパーク',theme:'park',time:180,song:'park',diff:'★★★★☆',
+ // stations are laid out by build(); route is filled in there too
+ route:[[0,0,2.5],[0,0,-8]],
  build(){
-  // everything past the start is floating: hit the target or fall
+  // everything past the start floats: hit the target or fall.
+  // each station: slingshot -> target on a narrow ledge -> the next slingshot on that ledge, turned 90 degrees
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'candy'});
   road([0,0,-3.5],[0,0,-6.6],3,'pop');
-  // shot 1: straight ahead
-  addSling(0,0,-8,0,.65,10,24,.3);
-  addBigTarget(0,3.7,-23,3.5,0);
-  addBox({p:[2.2,-.5,-21.65],s:[12.4,1,3.5],pal:'lemon'});
-  // shot 2: turn right
-  addSling(7,0,-21.65,-Math.PI/2,.65,10,24,.3);
-  addBigTarget(22,3.7,-21.65,3.5,-Math.PI/2);
-  addBox({p:[20.4,-.5,-23.55],s:[3.8,1,11.9],pal:'pop'});
-  // shot 3: the target slides left and right: time it
-  addSling(20.4,0,-27.5,0,.65,10,24,.3);
-  addBigTarget(20.4,3.7,-42.5,3.5,0,t=>Math.sin(t*1.4)*4);
-  addBox({p:[19.1,-.5,-41.05],s:[19.8,1,3.5],pal:'candy'});
-  // shot 4: turn left
-  addSling(10.5,0,-41.05,Math.PI/2,.65,10,24,.3);
-  addBigTarget(-4.5,3.7,-41.05,3.5,Math.PI/2);
-  addBox({p:[-3,-.5,-42.75],s:[3.6,1,11.5],pal:'lemon'});
-  // shot 5: straight through the goal gate on its floating island
-  addSling(-3,0,-47,0,.65,10,24,.3);
-  addBox({p:[-3,1.5,-65],s:[7,1,9],pal:'goal'});
-  {const f=addFence(-3,2,-69.4,6.6,1);f.soft=true}
-  addGoal(-3,2,-62);
-  gemsAt([[0,0,-2],[0,0,-5],[-2.5,0,-20.6],[5,0,-20.6],[20.4,0,-19],[20.4,0,-25],[14,0,-40.2],[26,0,-40.2],[-3,0,-39],[-3,0,-44.5]]);
+  const ST=[
+   {D:18,r:3.2,h:3.7,ly:0,turn:1,v1:27.2,pal:'lemon'},                                    // 1: big, straight
+   {D:20,r:2.8,h:7.5,ly:4,turn:-1,v1:34.2,pal:'pop'},                                     // 2: up on a high ledge
+   {D:20,r:2.6,h:3.7,ly:0,turn:1,v1:29.3,pal:'candy',amp:4,mv:t=>Math.sin(t*1.4)*4},      // 3: slides left-right
+   {D:22,r:2.2,h:5.2,ly:0,turn:-1,v1:33,pal:'lemon',amp:3,mv:t=>[Math.cos(t*1.3)*3,Math.sin(t*1.3)*2]}, // 4: goes round in a circle
+   {D:24,r:1.6,h:2.6,ly:0,turn:1,v1:32.4,pal:'pop'},                                      // 5: small
+  ];
+  let S=new V3(0,0,-8),yaw=0;const R=this.route;R.length=2;const gs=[[0,0,-2],[0,0,-5]];
+  for(const o of ST){
+   addSling(S.x,S.y,S.z,yaw,.85,16,o.v1,.3);
+   const dx=-Math.sin(yaw),dz=-Math.cos(yaw),rx=-dz,rz=dx,amp=o.amp||0,hw=o.r+amp+.6,fl=S.y+o.ly;
+   const P=(al,la,y)=>new V3(S.x+dx*al+rx*la,y,S.z+dz*al+rz*la);
+   const T=P(o.D,0,S.y+o.h);
+   addBigTarget(T.x,T.y,T.z,o.r,yaw,o.mv,fl);
+   const q=new Q().setFromAxisAngle(new V3(0,1,0),yaw),lc=P(o.D-1.55,o.turn*1.9,fl-.5);
+   addBox({p:[lc.x,lc.y,lc.z],s:[2*hw+3.8,1,3.9],q,pal:o.pal});
+   const g=P(o.D-1.75,o.turn*hw*.55,fl);gs.push([g.x,fl,g.z]);
+   const N=P(o.D-1.75,o.turn*(hw+2),fl);
+   R.push([T.x,fl,T.z],[N.x,fl,N.z]);
+   S=N;yaw-=o.turn*Math.PI/2;
+  }
+  // last shot: straight through the goal gate, far out on its own little island
+  addSling(S.x,S.y,S.z,yaw,.85,16,35.4,.3);
+  {const dx=-Math.sin(yaw),dz=-Math.cos(yaw),gy=S.y+2,q=new Q().setFromAxisAngle(new V3(0,1,0),yaw);
+   const G=new V3(S.x+dx*26,gy,S.z+dz*26),I=new V3(S.x+dx*29.5,gy-.5,S.z+dz*29.5),F=new V3(S.x+dx*33.6,gy,S.z+dz*33.6);
+   addBox({p:[I.x,I.y,I.z],s:[7,1,9],q,pal:'goal'});
+   const f=addFence(F.x,F.y,F.z,6.6,1);f.soft=true;f.mesh.quaternion.copy(q);f.qi.copy(q).invert();
+   addGoal(G.x,gy,G.z,yaw);R.push([G.x,gy,G.z],[I.x,gy,I.z])}
+  gemsAt(gs);
  }},
 
 {name:'ガチャガチャこうじょう',theme:'factory',time:110,song:'factory',diff:'★★★☆☆',
@@ -2123,14 +2145,14 @@ addEventListener('keyup',e=>{if(e.code==='KeyQ'){camK.q=0}if(e.code==='KeyE'){ca
 const stick=$('stick'),knob=stick.firstElementChild;
 $('c').addEventListener('pointerdown',e=>{
   if(state==='intro'){skipIntro();return}
-  if(touch.on)return;touch.on=true;touch.id=e.pointerId;touch.ox=e.clientX;touch.oy=e.clientY;touch.x=touch.y=0;
+  if(touch.on)return;touch.on=true;touch.id=e.pointerId;touch.ox=e.clientX;touch.oy=e.clientY;touch.x=touch.y=0;touch.rx=touch.ry=0;
   touch.cam=tiltLive();touch.lx=e.clientX;   // with tilt steering, a swipe turns the camera instead
   if(touch.cam)return;
   stick.style.left=e.clientX+'px';stick.style.top=e.clientY+'px';stick.hidden=false;knob.style.transform='';
 });
 addEventListener('pointermove',e=>{if(!touch.on||e.pointerId!==touch.id)return;
   if(touch.cam){camYaw+=(e.clientX-touch.lx)*.009;touch.lx=e.clientX;camHold=3;return}
-  let dx=(e.clientX-touch.ox)/55,dy=(e.clientY-touch.oy)/55;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
+  touch.rx=e.clientX-touch.ox;touch.ry=e.clientY-touch.oy;let dx=(e.clientX-touch.ox)/55,dy=(e.clientY-touch.oy)/55;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
   touch.x=dx;touch.y=-dy;knob.style.transform=`translate(${dx*36}px,${dy*36}px)`});
 const endT=e=>{if(e.pointerId===touch.id){touch.on=false;touch.id=null;stick.hidden=true}};
 addEventListener('pointerup',endT);addEventListener('pointercancel',endT);
