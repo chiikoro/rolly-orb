@@ -801,7 +801,7 @@ const STAGES=[
   gemsAt([[-1.5,0,-7.8],[-3,0,-11],[-1.5,0,-14.3],[-5.8,0,-19.2],[5.8,0,-19.2],[-5.8,0,-30.8],[5.8,0,-30.8],
    [0,.75,-37],[.75,1.5,-52.5],[0,1.5,-56.5],[0,1.5,-71],[0,1.5,-75.5],[0,1.5,-80],[-3.1,1.5,-73.6],[-3.1,1.5,-79.6],[4.5,-1.7,-76.5],[4.5,.2,-71.5],[-3.8,1.5,-86.6],[3.8,1.5,-86.6]]);
  }},
-{name:'ゆうやけガーデン',theme:'dusk',time:95,song:'sky',diff:'★★★☆☆',
+{name:'ゆうやけガーデン',theme:'dusk',time:95,song:'dusk',diff:'★★★☆☆',
  route:[[0,0,2.5],[0,0,-6],[5,0,-11],[10,0,-16],[10,0,-28],[10,0,-35],[0,0,-35],[-13,2,-35],[-13,2,-45],[-13,2,-55.5],[-13,2,-66],[-13,2,-75.5],[-25,2,-75.5],[-48,2,-75.5]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'meadow'});
@@ -834,7 +834,7 @@ const STAGES=[
    ...[30,150,210,330].map(d=>[10+5.4*Math.cos(d*D2R),0,-35+5.4*Math.sin(d*D2R)]),
    [-13,2,-35],[-13,2,-40],[-13,2,-43.4],[-13,2,-47],[-13,2,-55.5],[-13,2,-62.5],[-13,2,-68.5],[-13,2,-75.5],[-22.5,2,-75.5],[-28.5,2,-75.5],[-31.5,2,-75.5],[-36,2.6,-75.5],[-40,3.5,-75.5],[-41.5,3.3,-74.3],[-41.5,3.3,-76.7]]);
  }},
-{name:'ほしぞらタワー',theme:'night',time:130,song:'sky',diff:'★★★★☆',
+{name:'ほしぞらタワー',theme:'night',time:130,song:'night',diff:'★★★★☆',
  route:[[0,0,2.5],[4,0,-10],[8,0,-20],[0,1.5,-28],[-8,3,-20],[0,4.5,-12],[8,6,-20],[4,7,-27],[0,7,-20],[0,7,-30],[0,7,-40],[0,11,-47],[0,11,-55],[0,11,-65],[0,11,-73],[7,12.4,-84],[0,13.8,-91],[-7,15.3,-84],[0,16.6,-77],[7,18,-84],[7,18,-93]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'meadow'});
@@ -858,9 +858,8 @@ const STAGES=[
   addLift(0,-43.4,7,11,3,6.5,0,'meadow');
   addBox({p:[0,8.5,-47.5],s:[4,5,5],pal:'grass2'});
   // spinning cross bridge
-  // it turns a quarter every 3.6s, in step with the vanishing platforms:
-  // whenever an arm lines up with them, the first one has just appeared
-  addCross(0,11,-55.4,10,2,Math.PI/2/3.6,'mint');
+  // round turntable: it carries you round as you cross
+  addDisc(0,11,-55.4,5,.45,'mint');{const ax=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,6,10),new THREE.MeshLambertMaterial({color:0x5b33c0}));ax.position.set(0,7.4,-55.4);stageG.add(ax)}
   // three vanishing platforms in a row: wait for the next one to appear
   // no gaps: the platforms touch each other, the cross arm and the landing
   for(let k=0;k<3;k++)addBlink(0,11,-62-3.2*k,2.6,3.6,.6-.7*k,'mint',3.2);
@@ -1316,6 +1315,10 @@ const SONGS={
       mel:'Bb5 - A5 G5 D6 - - .|C#6 - E6 - A5 - - .|F6 - E6 D6 A5 - F5 A5|D6 - - C6 Bb5 - A5 G5|G5 - Bb5 - D6 - G6 -|E6 - C#6 - A5 - E5 -|D6 - - - A5 - D6 F6|E6 - - - - . . .'}},
   order:['I','A','B','A+','B+']}
 };
+// evening and night: light rearrangements of the daytime song (same tune, different feel)
+const arrange=(base,o,kits,extra)=>{const sec={};for(const k in base.sec)sec[k]=Object.assign({},base.sec[k],{kit:kits[base.sec[k].kit]||base.sec[k].kit},extra);return Object.assign({},base,o,{sec})};
+SONGS.dusk=arrange(SONGS.sky,{bpm:124,swing:.2,lead:'soft',pl:900},{pop:'half',half:'light'},{pad:1});
+SONGS.night=arrange(SONGS.sky,{bpm:108,swing:.12,lead:'bell',bass:'soft',pl:700},{pop:'light',half:'light'},{pad:1,arp:1,mar:0});
 let SONG=null,SBARS=[],SMEL=[],songKey='';
 function buildSong(k){
   if(songKey===k)return;songKey=k;const S=SONGS[k];SONG=S;SBARS=[];const toks=[];
@@ -1346,15 +1349,18 @@ function playStep(s,t){
   }
   if(B.last&&B.kit!=='light'&&st>=8){if(lava)tom(t,240-(st-8)*20);else if(st>=12)snare(t,.45+(st-12)*.12)}
   if(S.bass==='bounce'){if(st%2===0){const off=[0,null,12,0,7,null,12,7][st/2];if(off!=null){const m=bass+off;osc('triangle',mf(m),t,SPB*1.5,.36,mus,{rel:.05});osc('square',mf(m),t,SPB*1.5,.06,mus,{lp:650,rel:.05})}}}
+  else if(S.bass==='soft'){if(st===0||st===8){osc('sine',mf(bass),t,SPB*7,.3,mus,{a:.02,rel:.2});osc('triangle',mf(bass+12),t,SPB*6,.05,mus,{rel:.2})}}
   else{const m=bass-12+[0,0,12,0][st%4];osc('sawtooth',mf(m),t,0,st%4===0?.2:.13,mus,{lp:900,dec:.12,fenv:1,q:4});osc('sine',mf(m),t,0,.25,mus,{dec:.12})}
-  if(B.pad&&st===0)for(const v of voc){for(const d of[-9,9])osc('sawtooth',mf(v),t,SPB*15,.016,mus,{a:.25,lp:lava?900:1300,rel:.5,det:d,send:verb})}
+  if(B.pad&&st===0)for(const v of voc){for(const d of[-9,9])osc('sawtooth',mf(v),t,SPB*15,.016,mus,{a:.25,lp:lava?900:S.pl||1300,rel:.5,det:d,send:verb})}
   if(B.mar&&st%4===2)for(const m of voc){osc('sine',mf(m),t,0,.1,mus,{dec:.4});osc('sine',mf(m)*4,t,0,.03,mus,{dec:.05})}
-  if(B.arp){const k=st%8,nn=voc[k%voc.length]+12*((k/voc.length|0)%2)+(lava?0:12);osc(lava?'square':'triangle',mf(nn),t,0,lava?.025:.045,lead,{dec:.14,lp:lava?2200:6000})}
+  if(B.arp){const k=st%8,nn=voc[k%voc.length]+12*((k/voc.length|0)%2)+(lava?0:12);if(S.lead==='bell'){if(st%2===0)osc('sine',mf(nn+12),t,0,.035,lead,{dec:.3,send:verb})}else osc(lava?'square':'triangle',mf(nn),t,0,lava?.025:.045,lead,{dec:.14,lp:lava?2200:6000})}
   if(B.stabs&&[0,3,6,10].includes(st))for(const v of voc){osc('sawtooth',mf(v+12),t,0,.03,mus,{lp:3200,dec:.18,fenv:1,det:-6});osc('sawtooth',mf(v+12),t,0,.03,mus,{lp:3200,dec:.18,fenv:1,det:6})}
   if(B.counter&&(st===0||st===8)){const v=voc[(st/8+1)%voc.length]+12;osc('sine',mf(v),t,SPB*7,.05,lead,{a:.05,rel:.3,vib:5,vd:3,vdel:.3})}
   const ev=SMEL[s];
   if(ev){const d=ev.d*SPB*.92,vib=ev.d>=4?{vib:5.5,vd:mf(ev.m)*.012,vdel:.18}:{};
     if(S.lead==='pop'){osc('square',mf(ev.m),t,d,.05,lead,{lp:3000,rel:.08,...vib});osc('triangle',mf(ev.m),t,d,.11,lead,{det:7,rel:.1,...vib})}
+    else if(S.lead==='soft'){osc('triangle',mf(ev.m),t,d,.13,lead,{rel:.15,send:verb,...vib});osc('square',mf(ev.m),t,d,.025,lead,{lp:1400,rel:.12,...vib})}
+    else if(S.lead==='bell'){osc('sine',mf(ev.m),t,d,.14,lead,{a:.01,rel:.3,send:verb,...vib});osc('sine',mf(ev.m+12),t,0,.05,lead,{dec:.5,send:verb});osc('sine',mf(ev.m)*3.01,t,0,.02,lead,{dec:.2})}
     else{const m=ev.m-12;for(const dt of[-10,10])osc('sawtooth',mf(m),t,d,.04,lead,{lp:2600,rel:.08,det:dt,...vib});osc('square',mf(m-12),t,d,.025,lead,{lp:1200,rel:.08})}}
 }
 let musOn=false,nextT=0,stepI=0;
