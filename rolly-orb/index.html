@@ -779,7 +779,7 @@ const STAGES=[
   // middle: dead straight but only 0.7 balls wide
   road([0,1.5,-67.9],[0,1.5,-85.1],.7,'mint');
   // left: zigzag a bit wider than the ball
-  path([[-4.5,1.5,-67.6],[-5.9,1.5,-70.6],[-3.1,1.5,-73.6],[-5.9,1.5,-76.6],[-3.1,1.5,-79.6],[-4.5,1.5,-82.4],[-4.5,1.5,-85.4]],1.25,'grass');
+  path([[-4.5,1.5,-67.6],[-5.9,1.5,-70.6],[-3.1,1.5,-73.6],[-5.9,1.5,-76.6],[-3.1,1.5,-79.6],[-4.5,1.5,-82.4],[-4.5,1.5,-85.4]],1.9,'grass');
   // right: a dip — the road drops down and climbs back up (a bit wider than the ball), bumpers on both sides at the bottom
   {const X=4.5,z0=-67.9,z1=-85.1,N=10,D=3.2,pts=[];
    for(let k=0;k<=N;k++){const u=k/N;pts.push([X,1.5-D*Math.sin(Math.PI*u),z0+(z1-z0)*u])}
