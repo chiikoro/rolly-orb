@@ -1749,7 +1749,7 @@ function portrait(k,t){
     g.fillStyle=gl;g.beginPath();g.arc(BX,BY,BR,0,7);g.fill();shellDraw(false,BX,BY,BR)}
   const cs=inBall?.66:1;
   g.save();g.translate(inBall?BX+dx*.6:80+dx,inBall?BY+8+dy*.6:96+dy);g.scale(sx*cs,sy*cs);g.lineWidth=6;g.strokeStyle=ink;
-  for(const s2 of[-1,1]){g.fillStyle=CH.feetC;g.beginPath();g.ellipse(s2*24,46+(k==='fast'?Math.sin(t*24+s2*1.6)*5:0),17,11,0,0,7);g.fill();g.stroke()}
+  for(const s2 of[-1,1]){g.fillStyle=CH.feetC;g.beginPath();g.ellipse(s2*26,51+(k==='fast'?Math.sin(t*24+s2*1.6)*5:0),17,11,0,0,7);g.fill();g.stroke()}
   for(const s of[-1,1]){
     if(CK==='usa'){const rot=s*(sad?.95:.16)+Math.sin(t*6+s)*.06,bx=s*24,by=-34,ex2=bx+Math.sin(rot)*38,ey2=by-Math.cos(rot)*38;
       g.fillStyle=lil;g.beginPath();g.ellipse(ex2,ey2,15,38,rot,0,7);g.fill();g.stroke();pEll(ex2+Math.sin(rot)*2,ey2-Math.cos(rot)*2,7.5,27,'#ffb3c8',rot)}
@@ -1784,8 +1784,8 @@ function portrait(k,t){
   else if(k==='dizzy'){for(const s of[-1,1]){g.strokeStyle=ink;g.lineWidth=3;g.beginPath();for(let a=0;a<12;a+=.3){const r=a*.85;g.lineTo(s*ex+Math.cos(a+t*8)*r,ey+Math.sin(a+t*8)*r)}g.stroke()}pLine([[-8,16],[-4,13],[0,16],[4,13],[8,16]],3,ink)}
   // little paws on the front, at the bottom of the face (like the character in the ball)
   if(k!=='flat'){const pw=k==='hot'?'#ffc4b0':'#'+CH.limb.toString(16).padStart(6,'0'),up=k==='happy'?-8:k==='panic'||k==='scared'?-4:0;
-   for(const s of[-1,1]){const px=s*32+(k==='panic'?Math.sin(t*40+s)*3:0),py=32+up;
-     g.fillStyle=pw;g.lineWidth=4.5;g.strokeStyle=ink;g.beginPath();g.ellipse(px,py,12,10,s*.3,0,7);g.fill();g.stroke()}}
+   for(const s of[-1,1]){const px=s*27+(k==='panic'?Math.sin(t*40+s)*3:0),py=28+up;
+     g.fillStyle=pw;g.lineWidth=4.5;g.strokeStyle=ink;g.beginPath();g.ellipse(px,py,11,9,s*.3,0,7);g.fill();g.stroke()}}
   g.restore();
   if(inBall){shellDraw(true,BX,BY,BR);g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.95)';g.beginPath();g.arc(BX,BY,BR,0,7);g.stroke();
     g.lineWidth=2;g.strokeStyle='#2a2232';g.beginPath();g.arc(BX,BY,BR+3,0,7);g.stroke();
