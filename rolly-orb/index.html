@@ -1784,7 +1784,7 @@ function portrait(k,t){
   else if(k==='dizzy'){for(const s of[-1,1]){g.strokeStyle=ink;g.lineWidth=3;g.beginPath();for(let a=0;a<12;a+=.3){const r=a*.85;g.lineTo(s*ex+Math.cos(a+t*8)*r,ey+Math.sin(a+t*8)*r)}g.stroke()}pLine([[-8,16],[-4,13],[0,16],[4,13],[8,16]],3,ink)}
   // little paws on the front, at the bottom of the face (like the character in the ball)
   if(k!=='flat'){const pw=k==='hot'?'#ffc4b0':'#'+CH.limb.toString(16).padStart(6,'0'),up=k==='happy'?-8:k==='panic'||k==='scared'?-4:0;
-   for(const s of[-1,1]){const px=s*30+(k==='panic'?Math.sin(t*40+s)*3:0),py=42+up;
+   for(const s of[-1,1]){const px=s*32+(k==='panic'?Math.sin(t*40+s)*3:0),py=32+up;
      g.fillStyle=pw;g.lineWidth=4.5;g.strokeStyle=ink;g.beginPath();g.ellipse(px,py,12,10,s*.3,0,7);g.fill();g.stroke()}}
   g.restore();
   if(inBall){shellDraw(true,BX,BY,BR);g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.95)';g.beginPath();g.arc(BX,BY,BR,0,7);g.stroke();
