@@ -1441,12 +1441,12 @@ const SONGS={
 // title screen: its own cheerful little tune
 SONGS.title={bpm:126,swing:.1,lead:'pop',bass:'bounce',
   sec:{
-   I:{ch:['C','Am7','Fmaj7','G7'],kit:'light',pad:1,arp:1,mar:1},
-   A:{ch:['C','G','Am7','Em7','Fmaj7','C','Dm7','G7'],kit:'light',mar:1,
+   I:{ch:['C','Am7','Fmaj7','G7'],kit:'light',mar:1},
+   A:{ch:['C','G','Am7','Em7','Fmaj7','C','Dm7','G7'],kit:'light',
       mel:'E5 . G5 . C6 - B5 A5|G5 - D5 - B4 . D5 G5|A5 . G5 E5 C5 - E5 G5|G5 - - - . . E5 F5|A5 . C6 . A5 - G5 F5|E5 - G5 - C5 . E5 G5|F5 E5 D5 C5 D5 - E5 F5|G5 - - - . . . .'},
-   B:{ch:['Fmaj7','G','Em7','Am7','Dm7','G','C','G7'],kit:'pop',pad:1,mar:1,
+   B:{ch:['Fmaj7','G','Em7','Am7','Dm7','G','C','G7'],kit:'pop',pad:1,
       mel:'C6 - A5 - F5 . A5 C6|B5 - G5 - D5 . G5 B5|B5 - G5 E5 B4 - E5 G5|A5 - - . E5 . A5 C6|D6 - C6 - A5 - F5 D5|G5 - A5 B5 D6 - B5 G5|C6 - - - G5 - E5 -|D5 - - - . . G4 B4'}},
-  order:['I','A','B','A+']};
+  order:['I','A','B','A']};  // kept sparse: one tune on top, light backing (no arpeggio)
 // evening and night: light rearrangements of the daytime song (same tune, different feel)
 const arrange=(base,o,kits,extra)=>{const sec={};for(const k in base.sec)sec[k]=Object.assign({},base.sec[k],{kit:kits[base.sec[k].kit]||base.sec[k].kit},extra);return Object.assign({},base,o,{sec})};
 SONGS.dusk=arrange(SONGS.sky,{lead:'soft',pl:900},{},{pad:1});
@@ -1501,9 +1501,11 @@ const titleMusic=()=>{if(state!=='title')return;initAudio();if(AC&&!(musOn&&song
 for(const ev of['pointerdown','touchend','click','keydown'])addEventListener(ev,()=>{if(state==='title'&&!(musOn&&songKey==='title'))titleMusic()},{capture:true});
 function musicStart(k){
   if(!AC)return;musicStop();
-  if(k){buildSong(k);musOn=true;stepI=0;nextT=AC.currentTime+.1;return}
+  // silence whatever the previous song still has ringing or queued, then come back in for the new one
+  {const g=mus.gain,n=AC.currentTime;g.cancelScheduledValues(n);g.setValueAtTime(0,n);g.setTargetAtTime(.45,n+.2,.04)}
+  if(k){buildSong(k);musOn=true;stepI=0;nextT=AC.currentTime+.25;return}
   if(customBuf){customSrc=AC.createBufferSource();customSrc.buffer=customBuf;customSrc.loop=true;customSrc.connect(mus);customSrc.start();return}
-  buildSong(STAGES[SI].song);musOn=true;stepI=0;nextT=AC.currentTime+.1}
+  buildSong(STAGES[SI].song);musOn=true;stepI=0;nextT=AC.currentTime+.25}
 function musicStop(){musOn=false;if(customSrc){try{customSrc.stop()}catch(e){}customSrc=null}}
 function duck(v,t){if(mus)mus.gain.setTargetAtTime(v,AC.currentTime,t||.1)}
 setInterval(()=>{if(!AC||!musOn||paused)return;if(nextT<AC.currentTime-.2)nextT=AC.currentTime+.05;
