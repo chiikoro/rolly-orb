@@ -74,6 +74,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 #lesson{position:fixed;inset:0;z-index:40;cursor:pointer;touch-action:none}
 #lsCard{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 150px);transform:translateX(-50%);width:min(90vw,520px);background:#fff;color:var(--ink);border:4px solid var(--ink);border-radius:22px;padding:10px 16px 8px;box-shadow:0 7px 0 var(--ink);text-align:center;font:800 clamp(15px,4.3vw,20px)/1.5 'M PLUS Rounded 1c',sans-serif;animation:lsIn .35s cubic-bezier(.2,1.5,.4,1)}
 #lsCard b{color:#ff4f8b}
+body.paused #lesson,body.paused #lsDim{visibility:hidden}
 .lsHd{display:inline-block;margin:-26px 0 4px;padding:2px 12px;border-radius:999px;background:#ffd23f;border:3px solid var(--ink);font-size:.7em}
 .lsNx{margin-top:4px;font-size:.68em;color:#5a6a9a;animation:lsBl 1s steps(2) infinite}
 #lsCard.low{top:auto;bottom:calc(env(safe-area-inset-bottom) + 120px)}
@@ -86,7 +87,7 @@ button:focus-visible{outline:4px solid var(--y);outline-offset:2px}
 @keyframes lsF{to{transform:translateY(10px)}}@keyframes lsFu{to{transform:translateY(-10px)}}
 .lsGlow{animation:lsG .9s ease-in-out infinite}
 @keyframes lsG{50%{filter:drop-shadow(0 0 10px #ffe14a) brightness(1.35)}}
-@media (orientation:landscape) and (max-height:560px){#lsCard{top:calc(env(safe-area-inset-top) + 10px);width:min(58vw,540px);font-size:15px;line-height:1.4}#lsCard.low{top:auto;bottom:calc(env(safe-area-inset-bottom) + 6px)}}
+@media (orientation:landscape) and (max-height:560px){#mode,#mode.warn{left:calc(env(safe-area-inset-left) + 172px);right:calc(env(safe-area-inset-right) + 300px);bottom:calc(env(safe-area-inset-bottom) + 10px);transform:none;width:auto;white-space:normal;text-align:center;font-size:12px;line-height:1.35}#lsCard{top:calc(env(safe-area-inset-top) + 10px);width:min(58vw,540px);font-size:15px;line-height:1.4}#lsCard.low{top:auto;bottom:calc(env(safe-area-inset-bottom) + 6px)}}
 #faceBox{position:relative;width:var(--cw);aspect-ratio:1;margin-bottom:2px}
 #face{display:block;width:100%;height:100%;border-radius:24%;border:3px solid #fff;box-shadow:0 3px 0 var(--ink)}
 #faceL{position:absolute;left:calc(100% + 12px);top:92%;transform:translateY(-50%) scale(.6);transform-origin:left center;white-space:nowrap;padding:5px 11px;border-radius:14px;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font:800 14px 'M PLUS Rounded 1c',sans-serif;-webkit-text-stroke:0;text-shadow:none;opacity:0;transition:opacity .15s,transform .25s cubic-bezier(.2,1.6,.4,1)}
@@ -1693,7 +1694,7 @@ function startStage(i){
   initAudio();$('title').hidden=true;$('result').hidden=true;if(i!==SI)buildStage(i);lives=3;musicStart();begin(true);
   setTimeout(showMode,1200);setTimeout(()=>{if(tiltOn&&!gyro&&navigator.maxTouchPoints>0)showMode()},4500);
 }
-function toMenu(){musicStop();$('result').hidden=true;$('pauseOv').hidden=true;paused=false;if(AC&&AC.state!=='running')AC.resume();$('hud').hidden=true;msg.textContent='';
+function toMenu(){musicStop();$('result').hidden=true;$('pauseOv').hidden=true;paused=false;document.body.classList.remove('paused');if(AC&&AC.state!=='running')AC.resume();$('hud').hidden=true;msg.textContent='';
   resetRun();setState('title');$('title').hidden=false}
 let permState='unknown';
 const needPerm=()=>typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function';
@@ -1735,7 +1736,7 @@ $('bMute').addEventListener('click',()=>{muted=!muted;if(master)master.gain.valu
 const ACTIVE=['intro','ready','play'];
 function togglePause(){
   if(!ACTIVE.includes(state)&&!paused)return;
-  paused=!paused;$('pauseOv').hidden=!paused;
+  paused=!paused;$('pauseOv').hidden=!paused;document.body.classList.toggle('paused',paused);
   if(AC){paused?AC.suspend():AC.resume()}
 }
 $('bPause').addEventListener('click',togglePause);
