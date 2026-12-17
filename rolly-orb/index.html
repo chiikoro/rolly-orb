@@ -1106,19 +1106,6 @@ function voice(k){
   else if(k==='achi'){for(let i=0;i<3;i++)osc('sine',2200,t+i*.13,0,.2,o,{to:1500,glide:.1,dec:.11,vib:30,vd:120})}
   else if(k==='cough'){for(let i=0;i<3;i++){nz(t+i*.22,.09,.22,o,'bandpass',900,2);osc('triangle',380,t+i*.22,0,.06,o,{to:250,glide:.08,dec:.08})}}
 }
-let annV=null;
-const MALE=['Google UK English Male','Daniel','Alex','Aaron','Arthur','Fred','Rishi','Microsoft Guy','Microsoft Mark','Microsoft David','Microsoft Ryan','Microsoft Andrew','Microsoft Christopher','Microsoft Eric','Microsoft Roger','Microsoft Steffan','Gordon','Oliver','Tom'];
-function pickVoice(){if(!('speechSynthesis' in window))return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;
-  annV=null;for(const nm of MALE){annV=vs.find(v=>v.name.includes(nm));if(annV)break}
-  if(!annV)annV=vs.find(v=>/male|man|guy/i.test(v.name)&&!/female|woman/i.test(v.name))||vs[0]}
-if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-// hype announcer: male voice, fast and punchy, with a crowd-style swell under the big calls
-function speak(txt,pitch,hype){
-  if(muted||!('speechSynthesis' in window))return;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(annV)u.voice=annV;
-    u.rate=hype?1.22:1.12;u.pitch=Math.min(2,(pitch||1)*(annV&&/Male|Daniel|Alex|Fred|Guy|Mark|David|Ryan|Andrew|Eric|Roger|Gordon|Oliver|Tom|Aaron|Arthur|Rishi|Christopher|Steffan/.test(annV.name)?1:.7));u.volume=1;speechSynthesis.speak(u)}catch(e){}
-  if(hype&&AC){const t=AC.currentTime;nz(t,1.2,.14,sfxG,'bandpass',1400,.6,{swell:.12});nz(t,.9,.08,sfxG,'bandpass',2800,.8,{swell:.1})}
-}
 let combo=0,comboT=0;
 const MAJ=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28,29,31,33,35,36];
 // all sound effects are synthesized below (no recorded samples)
@@ -1185,7 +1172,7 @@ $('bgmIn')&&$('bgmIn').addEventListener('change',async e=>{
 let state='title',stateT=0,lt=0,T=60,lives=3,hp=3,inv=0,gemsGot=0,paused=false,camYaw=0,lastTick=99,shake=0,crushC=null,faceHold=0,faceHoldK='',twinkled=false,lavaVy=0,lavaPhase=0;
 const msg=$('msg');
 let cheerT=0;
-function allGems(){sfx('allgems');voice('yay');say('ALL GEMS!!<small>ジェム ぜんぶゲット！</small>');speak('Perfect!',1.2,1);cheerT=2.5;
+function allGems(){sfx('allgems');voice('yay');say('ALL GEMS!!<small>ジェム ぜんぶゲット！</small>');cheerT=2.5;
   burst(new V3(pos.x,pos.y+.5,pos.z));
   for(let i=0;i<36;i++){const a=i/36*Math.PI*2;spawn(sprite([0xff5a5a,0xffa04a,0xffe45a,0x6fdc6a,0x5ab4ff,0xc77aff][i%6],.45),tmp.set(pos.x,pos.y+.3,pos.z),new V3(Math.cos(a)*6,2.5,Math.sin(a)*6),1.1,2,{fade:1,drag:1.5})}
   const gc=$('gemC');gc.classList.add('all')}
@@ -1238,9 +1225,9 @@ function endLesson(){if(!lesson||performance.now()-lesson.at<450)return;
 function begin(full){
   if(full)tipsDone=new Set();tipQ=[];if(lesson){lesson.at=0;endLesson()}resetRun();$('hud').hidden=false;
   if(full){setState('intro');say(`STAGE ${SI+1}<small>${STAGES[SI].name}</small>`)}
-  else{setState('ready');say('READY?');speak('Ready?',1.1)}
+  else{setState('ready');say('READY?');}
 }
-function skipIntro(){if(state==='intro'){setState('ready');say('READY?');speak('Ready?',1.1)}}
+function skipIntro(){if(state==='intro'){setState('ready');say('READY?');}}
 function flash(){const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
 function slam(c){if(state==='title'||state==='result')return;const d=c.pos.distanceTo(pos);if(d<26){sfx('slam',Math.max(.15,1-d/26));if(d<10)shake=Math.max(shake,.25*(1-d/10))}}
 function hurt(nrm){
@@ -1248,7 +1235,7 @@ function hurt(nrm){
   hp--;hpHud(true);inv=1.8;shake=.45;flash();sfx('hurt');voice('au');faceHold=1;faceHoldK='hurt';cryDrops(4);
   tmp.copy(nrm);tmp.y=0;if(tmp.lengthSq()<1e-4)tmp.set(Math.sin(camYaw),0,Math.cos(camYaw));tmp.normalize();
   vel.addScaledVector(tmp,5);vel.y=Math.max(vel.y,4.5);
-  if(hp<=0){setState('ko');say('ダウン…<small>もう、むり…</small>',1);sfx('ko');voice('sob');speak('Oh no!',1.0,1);duck(.12,.3)}
+  if(hp<=0){setState('ko');say('ダウン…<small>もう、むり…</small>',1);sfx('ko');voice('sob');duck(.12,.3)}
 }
 function crush(c){
   setState('crush');crushC=c;vel.set(0,0,0);pos.y=c.y0-.85+.06;
@@ -1258,8 +1245,8 @@ function crush(c){
 }
 function lose(kind){
   setState(kind);fallFrom.copy(kind==='fall'?lastGP:pos);
-  if(kind==='fall'){say('FALL OUT!',1);sfx('fall');voice('pie');sfx('groan');speak('Fall out!',1.05,1)}
-  else{say('TIME OVER',1);sfx('timeup');voice('sob');vel.set(0,0,0);speak('Time over!',1.0,1)}
+  if(kind==='fall'){say('FALL OUT!',1);sfx('fall');voice('pie');sfx('groan');}
+  else{say('TIME OVER',1);sfx('timeup');voice('sob');vel.set(0,0,0);}
   duck(.12,.3);
 }
 function lavaHit(){
@@ -1269,7 +1256,7 @@ function lavaHit(){
   for(let i=0;i<8;i++)puff(tmp.set(pos.x+(Math.random()-.5)*2,LAVA_Y+.5,pos.z+(Math.random()-.5)*2),0xdddddd,1.5+Math.random(),new V3(0,2+Math.random()*2,0),1.8);
 }
 function win(){
-  setState('goal');tape.visible=false;burst(new V3(pos.x,pos.y+.5,pos.z));musicStop();sfx('goal');voice('yay');say('GOAL!!');speak('Goal!!',1.15,1);
+  setState('goal');tape.visible=false;burst(new V3(pos.x,pos.y+.5,pos.z));musicStop();sfx('goal');voice('yay');say('GOAL!!');
   sparkle(tmp.set(pos.x,pos.y+.6,pos.z),0xffe680,24,5);
 }
 function showResult(){
@@ -1279,7 +1266,7 @@ function showResult(){
   $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');
 }
 function gameOver(){$('rT').textContent='GAME OVER';$('rTime').textContent='-';$('rGem').textContent=gemsGot+' / '+gems.length;$('rScore').textContent='0';$('bNext').hidden=true;
-  $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');musicStop();speak('Game over!',.95,1)}
+  $('result').hidden=false;$('hud').hidden=true;msg.textContent='';setState('result');musicStop();}
 function missDone(){begin(false)}
 function startStage(i){
   initAudio();$('title').hidden=true;$('result').hidden=true;if(i!==SI)buildStage(i);lives=3;musicStart();begin(true);
@@ -1296,7 +1283,7 @@ function askTilt(){if(!needPerm()){permState='granted';return Promise.resolve()}
   return pr.then(r=>{permState=r},()=>{permState='error'})}
 document.querySelectorAll('.stg').forEach(b=>b.addEventListener('click',async()=>{
   const pr=tiltOn?askTilt():Promise.resolve();
-  initAudio();speak(' ');
+  initAudio();
   await pr;startStage(+b.dataset.i);
 }));
 $('bAgain').addEventListener('click',()=>startStage(SI));
@@ -1323,7 +1310,7 @@ $('bTilt').addEventListener('click',async()=>{
 $('lesson').addEventListener('pointerdown',e=>{e.preventDefault();endLesson()});
 addEventListener('keydown',e=>{if(lesson&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();endLesson()}});
 $('bCal').addEventListener('click',()=>{calibrate();$('bCal').blur()});
-$('bMute').addEventListener('click',()=>{muted=!muted;if(master)master.gain.value=muted?0:.9;if(muted&&'speechSynthesis' in window)speechSynthesis.cancel();$('bMute').style.opacity=muted?.45:1;$('bMute').blur()});
+$('bMute').addEventListener('click',()=>{muted=!muted;if(master)master.gain.value=muted?0:.9;$('bMute').style.opacity=muted?.45:1;$('bMute').blur()});
 const ACTIVE=['intro','ready','play'];
 function togglePause(){
   if(!ACTIVE.includes(state)&&!paused)return;
@@ -1581,7 +1568,7 @@ function update(dt){
   // ---- state logic ----
   if(state==='intro'){if(stateT>4.2)skipIntro()}
   else if(state==='ready'){checkTips();
-    if(stateT>1.5){setState('play');say('GO!');speak('Go!',1.15,1);calibrate();setTimeout(()=>{if(msg.textContent==='GO!')msg.textContent=''},800)}
+    if(stateT>1.5){setState('play');say('GO!');calibrate();setTimeout(()=>{if(msg.textContent==='GO!')msg.textContent=''},800)}
   }else if(state==='play'){
     T-=dt;checkTips();if(grounded){lastGY=pos.y;lastGP.copy(pos)}
     const s=Math.ceil(T);if(T<=10&&s!==lastTick&&s>0){lastTick=s;sfx('tick')}
@@ -1594,7 +1581,7 @@ function update(dt){
     else if(pos.y<-3||pos.y<lastGY-7)lose('fall');
     else if(T<=0){T=0;lose('timeup')}
   }else if(state==='goal'){
-    if(!goalUp&&stateT>1.05){goalUp=true;gVy=3;launchY=pos.y;sfx('spring');voice('yay');speak('Woo-hoo!',1.2,1);sparkle(pos,0xffe14a,24,5)}
+    if(!goalUp&&stateT>1.05){goalUp=true;gVy=3;launchY=pos.y;sfx('spring');voice('yay');sparkle(pos,0xffe14a,24,5)}
     if(goalUp){gVy+=20*dt;pos.y+=gVy*dt;vel.set(0,0,0);poco.rotation.y+=dt*(6+gVy*.4);
       if(Math.random()<dt*40)sparkle(tmp.set(pos.x,pos.y-.4,pos.z),[0xffe14a,0xff7ae0,0x7fe0ff][Math.random()*3|0],2,1.5);
       if(stateT>2.3&&stateT-dt<=2.3){burst(new V3(pos.x,pos.y,pos.z));sfx('twinkle')}}
