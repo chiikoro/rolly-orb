@@ -1273,7 +1273,7 @@ const tgtHitTex=new THREE.CanvasTexture(canv(512,512,g=>{const C=['#ffd23f','#ff
 // a giant standing bullseye board (r = radius, ~3.5 = 7 m across). hit it anywhere: gem; hit the yellow middle: a second gem.
 // mv(t) -> x offset for a sliding board
 // mv(t) -> lateral offset, or [lateral, up] for a board that also moves up and down (it then hangs on an arm). floor: ground height for the legs
-function addBigTarget(x,y,z,r,yaw,mv,floor){yaw=yaw||0;floor=floor||0;const mvv=t=>{const o=mv(t);return Array.isArray(o)?o:[o,0]};const flies=mv&&Array.isArray(mv(0));const q=new Q().setFromAxisAngle(new V3(0,1,0),yaw),fx=Math.sin(yaw),fz=Math.cos(yaw);
+function addBigTarget(x,y,z,r,yaw,mv,floor,onHit){yaw=yaw||0;floor=floor||0;const mvv=t=>{const o=mv(t);return Array.isArray(o)?o:[o,0]};const flies=mv&&Array.isArray(mv(0));const q=new Q().setFromAxisAngle(new V3(0,1,0),yaw),fx=Math.sin(yaw),fz=Math.cos(yaw);
   const face=new THREE.MeshLambertMaterial({map:tgtTex,transparent:true,alphaTest:.5});
   const c=addBox({p:[x,y,z],s:[r*2,r*2,.5],mat:invM,q,mc:'#ff3d5a',
     move:mv?(c,t)=>{const[o,u]=mvv(t),[o2,u2]=mvv(t+.01);c.pos.set(x+o*fz,y+u,z-o*fx);c.lin.set((o2-o)*100*fz,(u2-u)*100,-(o2-o)*100*fx)}:null});c.soft=true;
@@ -1297,7 +1297,28 @@ function addBigTarget(x,y,z,r,yaw,mv,floor){yaw=yaw||0;floor=floor||0;const mvv=
     if(al>3.5)armed=true;
     if(armed&&al<.25+R+.15&&al>-.3&&d<r+.2){armed=false;wob=clock;const at=tmp.set(cx+fx*.5,cy,cz+fz*.5);
       vel.x=fx*.8+c.lin.x;vel.z=fz*.8+c.lin.z;vel.y=Math.min(vel.y,0);
-      if(d<r*.3){grabGem(gB);grabGem(gA);sfx('bull');wow(at,true)}else{grabGem(gA);sfx('hit');wow(at,false)}}});return c}
+      if(d<r*.3){grabGem(gB);grabGem(gA);sfx('bull');wow(at,true)}else{grabGem(gA);sfx('hit');wow(at,false)}if(onHit)onHit()}});return c}
+
+// a balloon with a gem inside: fly through it to pop it
+const balloonGeo=new THREE.SphereGeometry(.62,18,14);
+function addBalloon(x,y,z,col){const g=new THREE.Group();g.position.set(x,y,z);stageG.add(g);
+  const b=new THREE.Mesh(balloonGeo,new THREE.MeshPhongMaterial({color:col,shininess:90,specular:0xffffff,transparent:true,opacity:.9}));b.scale.y=1.18;g.add(b);
+  const k=new THREE.Mesh(new THREE.ConeGeometry(.12,.18,8),b.material);k.position.y=-.78;k.rotation.x=Math.PI;g.add(k);
+  const st=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.4,4),new THREE.MeshBasicMaterial({color:0xffffff}));st.position.y=-1.5;g.add(st);
+  const gm=hiddenGem(x,y,z);gm.g.scale.setScalar(.8);let popped=false;
+  ticks.push(t=>{if(state==='ready'||state==='title')popped=false;g.visible=!popped;g.position.y=y+Math.sin(t*1.6+x+z)*.15;
+    if(!popped&&!gm.got){gm.g.position.set(x,g.position.y,z);gm.y=g.position.y}
+    if(state==='play'&&!popped&&Math.hypot(pos.x-x,pos.y-g.position.y,pos.z-z)<1.15){popped=true;grabGem(gm);sfx('balloon');sparkle(tmp.set(x,g.position.y,z),col,24,6);shake=Math.max(shake,.12)}})}
+// a windmill standing in the way: four blades turning across the line of fire (timing)
+function addWindmill(x,y,z,yaw,L,w){const qy=new Q().setFromAxisAngle(UPV,yaw),ax=new V3(0,0,1).applyQuaternion(qy);
+  const hubM=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.7,20),hamRed);hubM.position.set(x,y,z);hubM.quaternion.copy(qy);hubM.rotateX(Math.PI/2);stageG.add(hubM);
+  {const h=addBox({p:[x,y,z],s:[1.1,1.1,.7],mat:invM,q:qy,mc:'#ff4a6a'});h.soft=true}
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.35,12,10),hamYel);cap.position.set(x,y,z).addScaledVector(ax,.4);stageG.add(cap);
+  const bm=new THREE.MeshLambertMaterial({map:tex(stripeTex('#ffffff','#ff4a6a',6),1,1)});
+  for(let k=0;k<4;k++){const c=addBox({p:[x,y,z],s:[L,.55,.45],mat:bm,mc:'#ff4a6a',move:(c,t)=>{const a=t*w+k*Math.PI/2,rr=.6+L/2;
+      c.quat.copy(qy).multiply(new Q().setFromAxisAngle(new V3(0,0,1),a));c.qi.copy(c.quat).invert();
+      const ox=Math.cos(a)*rr,oy=Math.sin(a)*rr;c.pos.set(x,y+oy,z).addScaledVector(new V3(1,0,0).applyQuaternion(qy),ox);
+      c.lin.set(0,Math.cos(a)*rr*w,0).addScaledVector(new V3(1,0,0).applyQuaternion(qy),-Math.sin(a)*rr*w)}});c.soft=true;c.bounce=.3;c.snd='piko'}}
 // a big round landing island with a bullseye; land straight in the middle for the floating gem
 const eyeTex=new THREE.CanvasTexture(canv(512,512,g=>{const C=['#ffffff','#ff3d5a','#ffffff','#ff3d5a','#ffd23f'],R=[250,200,150,108,75];for(let i=0;i<5;i++){g.fillStyle=C[i];g.beginPath();g.arc(256,256,R[i],0,7);g.fill()}}));
 const eyes=[];
@@ -1314,7 +1335,8 @@ const slPad=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(canv(128,
 const lpSide=new THREE.MeshLambertMaterial({map:tex(stripeTex('#ff4a6a','#ffd23f',8),4,1)});
 const dotM=new THREE.SpriteMaterial({map:glowTex,color:0xff2a7a,depthWrite:false,transparent:true});
 const UPV=new V3(0,1,0);
-function band(m,a,b){const d=tmp.subVectors(b,a),l=d.length();m.position.addVectors(a,b).multiplyScalar(.5);m.scale.set(1,Math.max(.01,l),1);m.quaternion.setFromUnitVectors(UPV,d.normalize())}
+const _bd=new V3();
+function band(m,a,b){const d=_bd.subVectors(b,a),l=d.length();m.position.addVectors(a,b).multiplyScalar(.5);m.scale.set(1,Math.max(.01,l),1);m.quaternion.setFromUnitVectors(UPV,d.normalize())}
 function addSling(x,y,z,yaw0,ang,v0,v1,spread){spread=spread===undefined?.35:spread;
   addCyl({p:[x,y-.2,z],r:1.2,hh:.2,seg:30,mat:[lpSide,slPad,lpSide],mc:'#ffd23f'});
   const L={x,y,z,yaw0,aim:0,pw:0,cool:0,set:0,from:new V3(),hist:[],fly:false};
@@ -1327,13 +1349,15 @@ function addSling(x,y,z,yaw0,ang,v0,v1,spread){spread=spread===undefined?.35:spr
   const bands=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1,6),bandM);G.add(m);return m});
   const pouch=new THREE.Mesh(new THREE.BoxGeometry(.9,.5,.16),pouchM);G.add(pouch);
   const dots=[];for(let i=0;i<9;i++){const s=new THREE.Sprite(dotM.clone());s.scale.setScalar(.45);s.visible=false;stageG.add(s);dots.push(s)}
-  const lp=new V3(),wp=new V3(),tipL=new V3(-TX,TY,FZ),tipR=new V3(TX,TY,FZ);
+  const eA=new V3(),eB=new V3(),lp=new V3(),wp=new V3(),tipL=new V3(-TX,TY,FZ),tipR=new V3(TX,TY,FZ);
   const pouchAt=(pw,aim,o)=>{const d=pw*2.1;return o.set(Math.sin(aim)*d,RY-pw*.55,FZ+Math.cos(aim)*d)};
   const vOf=(pw,aim)=>{const yw=yaw0+aim,v=v0+(v1-v0)*pw;return[-Math.sin(yw)*v*Math.cos(ang),v*Math.sin(ang),-Math.cos(yw)*v*Math.cos(ang)]};
-  const startOf=(pw,aim,o)=>{pouchAt(pw,aim,o);return G.localToWorld(o)};
+  // sling space -> stage space by hand (the stage group itself tilts with the phone, so no localToWorld)
+  const base=new V3(x,y,z),toW=o=>o.applyAxisAngle(UPV,yaw0).add(base),toL=o=>o.sub(base).applyAxisAngle(UPV,-yaw0);
+  const startOf=(pw,aim,o)=>{pouchAt(pw,aim,o);return toW(o)};
   const pp=new V3(),pv=new V3();
-  const predict=(pw,aim)=>{startOf(pw,aim,pp);pv.set(...vOf(pw,aim));const out=[];
-    for(let n=1;n<=12*dots.length;n++){if(n>1)pv.y-=G_*GF*SUB;pv.multiplyScalar(1-.06*SUB);pp.addScaledVector(pv,SUB);if(n%12===0)out.push(pp.clone())}return out};
+  const predict=(pw,aim,cnt)=>{startOf(pw,aim,pp);pv.set(...vOf(pw,aim));const out=[];
+    for(let n=1;n<=12*(cnt||dots.length);n++){if(n>1)pv.y-=G_*GF*SUB;pv.multiplyScalar(1-.06*SUB);pp.addScaledVector(pv,SUB);if(n%12===0)out.push(pp.clone())}return out};
   forces.push(dt=>{
     if(launchLock!==L){if(!launchLock&&state==='play'&&clock>L.cool&&Math.hypot(pos.x-x,pos.z-z)<1.05&&Math.abs(pos.y-R-y)<.4){launchLock=L;launchRet=null;L.pw=0;L.aim=0;L.set=0;L.lp=0;L.rel=false;L.tch=false;L.from.copy(pos);sfx('set')}return}
     if(state!=='play'){launchLock=null;return}
@@ -1350,7 +1374,7 @@ function addSling(x,y,z,yaw0,ang,v0,v1,spread){spread=spread===undefined?.35:spr
     if(kd||dp>0)L.rel=false;else if(dp<-2.5)L.rel=true;
     if(!L.rel){
       if(keys.l||keys.r)L.aim=clamp(L.aim-((keys.r||0)-(keys.l||0))*.7*dt,-spread,spread);
-      else if(pull>.12)L.aim+=(clamp(inp.x*spread*1.4,-spread,spread)-L.aim)*Math.min(1,10*dt);
+      else if(pull>.12&&!kd)L.aim+=(clamp(inp.x*spread*1.4,-spread,spread)-L.aim)*Math.min(1,10*dt);
       if(kd)L.pw=Math.min(1,L.pw+.5*dt);
       else if(pull>.12)L.pw+=(Math.min(1,pull*1.15)-L.pw)*Math.min(1,10*dt);
     }
@@ -1363,12 +1387,12 @@ function addSling(x,y,z,yaw0,ang,v0,v1,spread){spread=spread===undefined?.35:spr
   ticks.push(t=>{const on=launchLock===L;
     if(L.fly&&(grounded||!springAir)){L.fly=false;if(grounded)eyeLand()}
     if(on&&L.set>=1)pouchAt(L.pw,L.aim,lp);else{const k=Math.max(0,1-(clock-(L.snap||-9))/.5);lp.set(0,RY+Math.sin((clock-(L.snap||-9))*30)*.25*k,FZ-.35*k)}
-    if(on&&L.set<1){wp.copy(pos);G.worldToLocal(wp);lp.copy(wp).lerp(lp,1-L.set)}
+    if(on&&L.set<1){wp.copy(pos);toL(wp);lp.copy(wp).lerp(lp,1-L.set)}
     pouch.position.set(lp.x,lp.y,lp.z+.48);pouch.rotation.y=on?L.aim:0;
-    const back=tmp.set(lp.x,lp.y,lp.z+.5);const b2=back.clone();band(bands[0],tipL,b2.set(lp.x-.4,lp.y,lp.z+.5));band(bands[1],tipR,back.set(lp.x+.4,lp.y,lp.z+.5));
+    const ca=Math.cos(on?L.aim:0)*.42,sa=Math.sin(on?L.aim:0)*.42;band(bands[0],tipL,eA.set(lp.x-ca,lp.y,lp.z+.45+sa));band(bands[1],tipR,eB.set(lp.x+ca,lp.y,lp.z+.45-sa));
     const show=on&&L.set>=1&&L.pw>.06,pts=show?predict(L.pw,L.aim):null;
     for(let i=0;i<dots.length;i++){const d=dots[i];d.visible=show;if(!show)continue;d.position.copy(pts[i]);d.material.opacity=1-i/dots.length*.6}})
-  return L}
+  L.path=predict;return L}
 const G_=22;
 function relaunch(){const L=launchRet;launchRet=null;pos.set(L.x,L.y+R+.3,L.z);vel.set(0,0,0);springT=0;springAir=false;airCtl=1;lastGY=L.y+R;lastGP.copy(pos);
   camYaw=L.yaw0;camSnap=true;L.cool=0;sfx('fall');puff(tmp.copy(pos),0xffffff,1.2,new V3(0,1,0),.6)}
@@ -1663,26 +1687,43 @@ const STAGES=[
   // each station: slingshot -> target on a narrow ledge -> the next slingshot on that ledge, turned 90 degrees
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'candy'});
   road([0,0,-3.5],[0,0,-6.6],3,'pop');
+  const slide=t=>Math.sin(t*1.4)*4,circle=t=>[Math.cos(t*1.3)*3,Math.sin(t*1.3)*2];
   const ST=[
-   {D:18,r:3.2,h:3.7,ly:0,turn:1,v1:27.2,pal:'lemon'},                                    // 1: big, straight
-   {D:20,r:2.8,h:7.5,ly:4,turn:-1,v1:34.2,pal:'pop'},                                     // 2: up on a high ledge
-   {D:20,r:2.6,h:3.7,ly:0,turn:1,v1:29.3,pal:'candy',amp:4,mv:t=>Math.sin(t*1.4)*4},      // 3: slides left-right
-   {D:22,r:2.2,h:5.2,ly:0,turn:-1,v1:33,pal:'lemon',amp:3,mv:t=>[Math.cos(t*1.3)*3,Math.sin(t*1.3)*2]}, // 4: goes round in a circle
-   {D:24,r:1.6,h:2.6,ly:0,turn:1,v1:32.4,pal:'pop'},                                      // 5: small
+   {D:18,r:3.2,h:3.7,ly:0,v1:27.2,pal:'lemon',bridge:true},                         // 1: big; hitting it lays a bridge to the next slingshot
+   {D:20,r:2.8,h:7.5,ly:4,v1:34.2,pal:'pop',balloons:[[.1,.8,0xff5a8a],[-.1,.8,0x5ad8ff]]}, // 2: up on a high ledge, balloons off to the sides
+   {D:20,r:2.6,h:3.7,ly:0,v1:29.3,pal:'candy',mill:{back:6.5,up:2.6,w:1.4,L:3.2}},   // 3: a windmill turns in front of it
+   {D:20,r:2.6,h:3.7,ly:0,v1:29.3,pal:'lemon',amp:4,mv:slide,bridge:true},           // 4: slides left-right, bridge
+   {D:22,r:2.2,h:5.2,ly:0,v1:33,pal:'pop',amp:3,mv:circle,balloons:[[.1,.72,0xffd23f]]}, // 5: goes round on an arm
+   {D:24,r:1.6,h:2.6,ly:0,v1:32.4,pal:'candy',mill:{back:7,up:2.6,w:1.1,L:3}},         // 6: small, behind a windmill
   ];
-  let S=new V3(0,0,-8),yaw=0;const R=this.route;R.length=2;const gs=[[0,0,-2],[0,0,-5]];
+  let S=new V3(0,0,-8),yaw=0,turn=1;const R=this.route;R.length=2;const gs=[[0,0,-2],[0,0,-5]];
   for(const o of ST){
-   addSling(S.x,S.y,S.z,yaw,.85,16,o.v1,.3);
+   const Ls=addSling(S.x,S.y,S.z,yaw,.85,16,o.v1,.3);
    const dx=-Math.sin(yaw),dz=-Math.cos(yaw),rx=-dz,rz=dx,amp=o.amp||0,hw=o.r+amp+.6,fl=S.y+o.ly;
    const P=(al,la,y)=>new V3(S.x+dx*al+rx*la,y,S.z+dz*al+rz*la);
-   const T=P(o.D,0,S.y+o.h);
-   addBigTarget(T.x,T.y,T.z,o.r,yaw,o.mv,fl);
-   const q=new Q().setFromAxisAngle(new V3(0,1,0),yaw),lc=P(o.D-1.55,o.turn*1.9,fl-.5);
-   addBox({p:[lc.x,lc.y,lc.z],s:[2*hw+3.8,1,3.9],q,pal:o.pal});
-   const g=P(o.D-1.75,o.turn*hw*.55,fl);gs.push([g.x,fl,g.z]);
-   const N=P(o.D-1.75,o.turn*(hw+2),fl);
+   const along=p=>(p.x-S.x)*dx+(p.z-S.z)*dz;
+   const T=P(o.D,0,S.y+o.h),q=new Q().setFromAxisAngle(UPV,yaw);
+   // the flight that hits the middle (power 0.5): balloons and windmills are placed against it
+   const fly=(aim,f)=>{let best=null;for(const p of Ls.path(.5,aim,50))if(!best||Math.abs(along(p)-o.D*f)<Math.abs(along(best)-o.D*f))best=p;return best};
+   for(const[aim,f,col]of o.balloons||[]){const p=fly(aim,f);addBalloon(p.x,p.y,p.z,col)}
+   if(o.mill){const p=fly(0,(o.D-o.mill.back)/o.D);addWindmill(p.x,p.y+o.mill.up,p.z,yaw,o.mill.L,o.mill.w)}
+   let N;
+   if(o.bridge){
+    const lc=P(o.D-1.55,0,fl-.5);addBox({p:[lc.x,lc.y,lc.z],s:[2*hw,1,3.9],q,pal:o.pal});
+    const pc=P(o.D-1.55,turn*(hw+5),fl-.5);addBox({p:[pc.x,pc.y,pc.z],s:[4,1,3.9],q,pal:o.pal});
+    const bc=P(o.D-1.75,turn*(hw+1.5),fl-.5);const br=addBox({p:[bc.x,bc.y,bc.z],s:[3.4,1,2.4],q,pal:'pop'});br.off=true;br.mesh.scale.set(.001,1,1);
+    let bt=-1;
+    addBigTarget(T.x,T.y,T.z,o.r,yaw,o.mv,fl,()=>{if(bt<0){bt=0;br.off=false;sfx('clank');sfx('spring',.6)}});
+    ticks.push(()=>{if(state==='ready'||state==='title'){bt=-1;br.off=true;br.mesh.scale.x=.001}else if(bt>=0&&bt<1){bt=Math.min(1,bt+SUB*3);br.mesh.scale.x=Math.max(.001,1-Math.pow(1-bt,3))}});
+    N=P(o.D-1.75,turn*(hw+5),fl);
+   }else{
+    addBigTarget(T.x,T.y,T.z,o.r,yaw,o.mv,fl);
+    const lc=P(o.D-1.55,turn*1.9,fl-.5);addBox({p:[lc.x,lc.y,lc.z],s:[2*hw+3.8,1,3.9],q,pal:o.pal});
+    N=P(o.D-1.75,turn*(hw+2),fl);
+   }
+   const g=P(o.D-1.75,turn*hw*.55,fl);gs.push([g.x,fl,g.z]);
    R.push([T.x,fl,T.z],[N.x,fl,N.z]);
-   S=N;yaw-=o.turn*Math.PI/2;
+   S=N;yaw-=turn*Math.PI/2;turn=-turn;
   }
   // last shot: straight through the goal gate, far out on its own little island
   addSling(S.x,S.y,S.z,yaw,.85,16,35.4,.3);
@@ -2378,6 +2419,8 @@ function sfx(k,v=1){
     osc('sine',120,t,0,.55,o,{to:45,glide:.25,dec:.35});nz(t,.2,.35,o,'lowpass',1400,1);
     [72,76,79,84].forEach((m,i)=>{osc('square',mf(m),t+.08+i*.075,.07,.07,o,{lp:3200,rel:.05});osc('sine',mf(m+12),t+.08+i*.075,.07,.1,o,{rel:.08,send:verb})});
     [84,88,91].forEach(m=>{osc('square',mf(m),t+.4,.5,.05,o,{lp:3200,rel:.3,vib:6,vd:mf(m)*.008,vdel:.1});osc('triangle',mf(m),t+.4,.5,.08,o,{rel:.4,send:verb})});break;
+  case'balloon': // balloon "パンッ"
+    nz(t,.09,.55,o,'highpass',1800,.7);nz(t,.2,.2,o,'bandpass',700,1);osc('sine',900,t,0,.15,o,{to:300,glide:.08,dec:.1});break;
   case'set': // ball drops into the launcher "カチャッ"
     osc('square',700,t,0,.1,o,{to:350,glide:.04,dec:.06,lp:2600});osc('square',1050,t+.06,0,.08,o,{to:520,glide:.04,dec:.06,lp:2600});break;
   case'spring': // spring pad / goal launch: "ビヨーン"
