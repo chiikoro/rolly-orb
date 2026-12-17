@@ -403,7 +403,7 @@ function addCyl(o){
   const cg=new THREE.CylinderGeometry(o.r,o.r,o.hh*2,o.seg||28);if(o.vy)cg.translate(0,o.vy,0);
   const m=new THREE.Mesh(cg,o.mat);
   m.position.set(...o.p);m.castShadow=true;m.receiveShadow=true;stageG.add(m);
-  const c={type:'cyl',mesh:m,pos:m.position,r:o.r,hh:o.hh,lin:new V3(),w:0,bounce:o.bounce||0,move:o.move||null,hit:0,mc:o.mc||(o.bounce?'#ff5c93':null)};
+  const c={type:'cyl',mesh:m,pos:m.position,r:o.r,hh:o.hh,lin:new V3(),w:0,bounce:o.bounce||0,move:o.move||null,hit:0,harm:!!o.harm,mc:o.mc||(o.bounce?'#ff5c93':null)};
   cols.push(c);return c;
 }
 const bumpSide=new THREE.MeshPhongMaterial({map:new THREE.CanvasTexture(canv(128,32,g=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#ffffff':'#ff2a4a';g.fillRect(i*16,0,16,32)}g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,26,128,6)})),shininess:90,specular:0xffffff});
@@ -539,7 +539,114 @@ function addCross(x,y,z,len,wid,w,pal){
 // spiked spinning bar lying on a floor whose top is y
 function spinBar(x,y,z,len,w,ph){
   const c=addBox({p:[x,y+.45,z],s:[len,.7,.5],mat:[barTop,barTop,barTop,barTop,hazMat,hazMat],harm:true,move:(c,t)=>{c.mesh.rotation.y=t*w+(ph||0);c.w=w;c.qi.copy(c.quat).invert()}});
-  spikes(c,len,.5,.7);addCyl({p:[x,y+.5,z],r:.6,hh:.5,mat:new THREE.MeshLambertMaterial({color:0x2a1c1a})})}
+  spikes(c,len,.5,.7);c.knock=1.6;addCyl({p:[x,y+.5,z],r:.6,hh:.5,mat:new THREE.MeshLambertMaterial({color:0x2a1c1a})})}
+
+
+/* ---------- spike, fire & sky hazards ---------- */
+// ticks: per-step visual/logic updaters; zones: hazards that are not solid (return a push-away vector when the ball is hit)
+let ticks=[],zones=[],hearts=[],hurtK=0;
+const per_=(t,ph,per)=>((t+ph)%per+per)%per;
+function spikeAt(parent,x,y,z,dx,dy,dz){const sp=new THREE.Mesh(spikeGeo,spikeMat);sp.position.set(x,y,z);
+  sp.quaternion.setFromUnitVectors(UP,_sv.set(dx,dy,dz).normalize());sp.castShadow=true;parent.add(sp);return sp}
+const _sv=new V3();
+// a fixed spiked block
+function addSpikeBlock(x,y,z,sx,sz){
+  const c=addBox({p:[x,y+.5,z],s:[sx,1,sz],mat:[hazMat,hazMat,barTop,barTop,hazMat,hazMat],harm:true});
+  for(let u=-sx/2+.3;u<sx/2-.1;u+=.45)for(const sd of[-1,1])spikeAt(c.mesh,u,0,sd*(sz/2+.18),0,0,sd);
+  for(let u=-sz/2+.3;u<sz/2-.1;u+=.45)for(const sd of[-1,1])spikeAt(c.mesh,sd*(sx/2+.18),0,u,sd,0,0);
+  for(let u=-sx/2+.35;u<sx/2-.1;u+=.6)for(let v=-sz/2+.35;v<sz/2-.1;v+=.6)spikeAt(c.mesh,u,.7,v,0,1,0);
+  return c}
+// spikes that pop out of a floor plate: blink red -> stab up -> retract
+const holeGeo=new THREE.CircleGeometry(.11,10),holeMat=new THREE.MeshBasicMaterial({color:0x1c1f30});
+function addPopSpikes(x,y,z,w,d,per,ph){
+  const g=new THREE.Group();g.position.set(x,y,z);stageG.add(g);
+  const pm=new THREE.MeshLambertMaterial({color:0x737a94,emissive:0xff2040,emissiveIntensity:0});
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(w,.06,d),pm);plate.position.y=.03;plate.receiveShadow=true;g.add(plate);
+  const sg=new THREE.Group();g.add(sg);
+  for(let u=-w/2+.28;u<w/2-.1;u+=.48)for(let v=-d/2+.28;v<d/2-.1;v+=.48){spikeAt(sg,u,.21,v,0,1,0);const h=new THREE.Mesh(holeGeo,holeMat);h.rotation.x=-Math.PI/2;h.position.set(u,.065,v);g.add(h)}
+  const a=per-2,H=t=>{const u=per_(t,ph,per);if(u<a)return -.5;if(u<a+.7)return -.34;if(u<a+.8)return -.34+(u-a-.7)/.1*.34;if(u<a+1.7)return 0;return -Math.min(.5,(u-a-1.7)/.3*.5)};
+  ticks.push(t=>{const u=per_(t,ph,per),h=H(t);sg.position.y=h;pm.emissiveIntensity=u>=a&&u<a+.7?(Math.floor(u*10)%2?.7:.15):h>-.2?.35:0});
+  zones.push(t=>{if(H(t)<-.15)return null;const dx=pos.x-x,dz=pos.z-z;
+    if(Math.abs(dx)<w/2+.15&&Math.abs(dz)<d/2+.15&&pos.y-R<y+.42&&pos.y>y-.2)return new V3(dx,1,dz);return null})}
+// spiked pillar sliding back and forth between a and b ([x,z])
+const pillarM=new THREE.MeshLambertMaterial({color:0x8a3a62});
+function addSpikePillar(a,b,y,per,ph){
+  const W=Math.PI*2/per,dx=b[0]-a[0],dz=b[1]-a[1];
+  const c=addCyl({p:[a[0],y+.75,a[1]],r:.42,hh:.75,seg:16,mat:[pillarM,barTop,barTop],harm:true,mc:'#ff4d6d',
+    move:(c,t)=>{const k=(1-Math.cos(t*W+ph))/2,v=Math.sin(t*W+ph)*W/2;c.pos.set(a[0]+dx*k,c.pos.y,a[1]+dz*k);c.lin.set(dx*v,0,dz*v)}});
+  for(let i=0;i<8;i++){const an=i/8*Math.PI*2+(i%2)*.2;for(const yy of[-.35,.35])spikeAt(c.mesh,Math.cos(an+yy)*.6,yy,Math.sin(an+yy)*.6,Math.cos(an+yy),0,Math.sin(an+yy))}
+  spikeAt(c.mesh,0,.95,0,0,1,0);return c}
+// spiked wall that shoots out from the side of a road (dir=+1 pushes toward +x, -1 toward -x)
+function addPusher(x,y,z,dir,len,per,ph){
+  const c=addBox({p:[x,y+.55,z],s:[2,1.1,1.4],mat:[hazMat,hazMat,barTop,barTop,hazMat,hazMat],harm:true,
+    move:(c,t)=>{const u=per_(t,ph,per);let k=0,v=0,j=0;
+      if(u<.75)j=Math.sin(u*80)*.04;else if(u<1.2)k=(u-.75)/.45,v=len/.45;else if(u<1.7)k=1;else if(u<2.4)k=1-(u-1.7)/.7,v=-len/.7;
+      c.pos.x=x+dir*len*k+j;c.lin.set(dir*v,0,0)}});c.knock=1.2;
+  for(const zz of[-.45,0,.45])for(const yy of[-.25,.25])spikeAt(c.mesh,dir*1.18,yy,zz,dir,0,0);
+  addBox({p:[x-dir*1.7,y+.6,z],s:[1.4,1.4,1.8],mat:[stTop,stTop,stTop,stBot,stTop,stTop],mc:'#5a6484'});return c}
+// recovery heart
+const heartTex=new THREE.CanvasTexture(canv(64,64,g=>{g.translate(32,34);g.fillStyle='#ff3d6a';g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(0,22);g.bezierCurveTo(-30,2,-22,-26,0,-12);g.bezierCurveTo(22,-26,30,2,0,22);g.fill();g.stroke();
+  g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(-10,-8,5,3,-.6,0,7);g.fill()}));
+function addHeart(x,y,z){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:heartTex,transparent:true}));sp.scale.setScalar(.95);sp.position.set(x,y+.8,z);stageG.add(sp);hearts.push({s:sp,y:y+.8,got:false})}
+// fire jet: smoulders, then roars up for a moment
+const flameGeo=new THREE.ConeGeometry(.62,1,14,1,true);flameGeo.translate(0,.5,0);
+const flameO=new THREE.MeshBasicMaterial({color:0xff5a14,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const flameY=new THREE.MeshBasicMaterial({color:0xffe066,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const ventM=new THREE.MeshLambertMaterial({color:0x3a2a26}),ventIn=new THREE.MeshBasicMaterial({color:0xff7a2a});
+function addVent(x,y,z,per,ph){
+  const g=new THREE.Group();g.position.set(x,y,z);stageG.add(g);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.78,.9,.1,20),ventM);rim.position.y=.05;g.add(rim);
+  const hole=new THREE.Mesh(new THREE.CircleGeometry(.55,18),ventIn);hole.rotation.x=-Math.PI/2;hole.position.y=.11;g.add(hole);
+  const fo=new THREE.Mesh(flameGeo,flameO),fi=new THREE.Mesh(flameGeo,flameY);fi.scale.set(.55,1,.55);g.add(fo);g.add(fi);
+  const a=per-1.8;let was=false;
+  ticks.push(t=>{const u=per_(t,ph,per);let h=0;
+    if(u>=a&&u<a+.6)h=.25+Math.random()*.2;else if(u>=a+.6)h=3.4*Math.min(1,(u-a-.6)/.12)*(.88+Math.random()*.18);
+    fo.visible=fi.visible=h>0;fo.scale.y=h||1;fi.scale.y=(h||1)*.8;ventIn.color.setHex(h>1?0xffe066:0xff7a2a);
+    const on=u>=a+.6;if(on&&!was&&state==='play'&&Math.hypot(pos.x-x,pos.z-z)<16)sfx('fire');was=on});
+  zones.push(t=>{if(per_(t,ph,per)<a+.66)return null;const dx=pos.x-x,dz=pos.z-z;
+    if(dx*dx+dz*dz<1.05&&pos.y-y<3.6&&pos.y>y-.2)return new V3(dx,1,dz);return null})}
+// pool of magma on the floor
+const poolC=canv(128,128,g=>{const gr=g.createRadialGradient(64,64,6,64,64,64);gr.addColorStop(0,'#fff09a');gr.addColorStop(.45,'#ffa11f');gr.addColorStop(.85,'#e8420e');gr.addColorStop(1,'#5a1a0a');g.fillStyle=gr;g.fillRect(0,0,128,128);
+  for(let i=0;i<14;i++){g.fillStyle='rgba(120,30,10,.45)';g.beginPath();g.ellipse(Math.random()*128,Math.random()*128,4+Math.random()*9,3+Math.random()*5,Math.random()*3,0,7);g.fill()}});
+const poolM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(poolC)});
+function addPool(x,y,z,r){const m=new THREE.Mesh(new THREE.CircleGeometry(r,28),poolM);m.rotation.x=-Math.PI/2;m.position.set(x,y+.025,z);stageG.add(m);
+  const rim=new THREE.Mesh(new THREE.RingGeometry(r,r+.14,28),ventM);rim.rotation.x=-Math.PI/2;rim.position.set(x,y+.03,z);stageG.add(rim);
+  ticks.push(t=>{m.rotation.z=t*.25;const k=.85+Math.sin(t*3+x)*.15;poolM.color.setRGB(1,k,k*.9)});
+  zones.push(()=>{const dx=pos.x-x,dz=pos.z-z;if(dx*dx+dz*dz<(r+.1)*(r+.1)&&pos.y-R<y+.25&&pos.y>y)return new V3(dx,1,dz);return null})}
+// magma ball that leaps out of the lava on one side and dives back on the other, crossing the road at ball height
+const fbM=new THREE.MeshBasicMaterial({color:0xffa13a});
+function addFireball(x0,x1,z,y,per,ph){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.42,14,10),fbM);stageG.add(m);
+  const gl=sprite(0xff6a1f,2.2);m.add(gl);
+  const mk=new THREE.Mesh(new THREE.RingGeometry(.35,.55,20),new THREE.MeshBasicMaterial({color:0xff5a14,transparent:true,opacity:0,depthWrite:false}));
+  mk.rotation.x=-Math.PI/2;mk.position.set((x0+x1)/2,y+.03,z);stageG.add(mk);
+  const T=1.8,P=t=>{const u=per_(t,ph,per);if(u>T)return null;const k=u/T;return _fb.set(x0+(x1-x0)*k,y-6+6.6*4*k*(1-k),z)};
+  ticks.push(t=>{const q=P(t),u=per_(t,ph,per);m.visible=!!q;if(q)m.position.copy(q);
+    mk.material.opacity=u>per-.8||u<T*.5?.25+.4*(Math.floor(u*10)%2):0;if(q&&Math.random()<.08)puff(tmp.copy(q),0x5a4a44,.6,new V3(0,.6,0),.7)});
+  zones.push(t=>{const q=P(t);if(!q||q.distanceTo(pos)>.42+R)return null;const v=new V3(pos.x-q.x,1,pos.z-q.z);v.k=2.6;return v})}
+const _fb=new V3();
+// meteors fall around the ball while it is inside `area`; a red ring marks where they land
+const metGeo=new THREE.DodecahedronGeometry(.6,0),metM=new THREE.MeshLambertMaterial({color:0x4a2a22,emissive:0xff3a0a,emissiveIntensity:.55});
+function meteorZone(area,gy){
+  let list=[],next=1,prev=0;
+  ticks.push(t=>{
+    if(t<prev-1e-6){for(const m of list){stageG.remove(m.g);stageG.remove(m.r)}list=[];next=1}prev=t;
+    if(state==='play'&&area(pos)&&t>next){next=t+1.05+Math.random()*.45;
+      const tx=pos.x+vel.x*.7+(Math.random()-.5)*2.2,tz=pos.z+vel.z*.7+(Math.random()-.5)*2.2;
+      const g=new THREE.Mesh(metGeo,metM);g.castShadow=true;g.add(sprite(0xff7a2a,2.6));stageG.add(g);
+      const r=new THREE.Mesh(new THREE.RingGeometry(.9,1.25,28),new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.8,depthWrite:false}));
+      r.rotation.x=-Math.PI/2;r.position.set(tx,gy+.04,tz);stageG.add(r);list.push({g,r,tx,tz,t0:t})}
+    for(let i=list.length-1;i>=0;i--){const m=list[i],k=(t-m.t0)/1.3;
+      if(k<1){m.g.position.set(m.tx+4*(1-k),gy+.6+18*(1-k),m.tz-3*(1-k));m.g.rotation.x+=.05;m.r.scale.setScalar(1.4-.5*k);m.r.material.opacity=.45+.4*(Math.floor(k*14)%2);
+        if(Math.random()<.25)puff(tmp.copy(m.g.position),0x6a5048,.9,new V3(0,.4,0),.6);continue}
+      stageG.remove(m.g);stageG.remove(m.r);list.splice(i,1);
+      const at=tmp.set(m.tx,gy+.3,m.tz);sparkle(at,0xff8a3a,16,6);for(let j=0;j<5;j++)puff(at,0x5a4a44,1.2,new V3((Math.random()-.5)*3,2,(Math.random()-.5)*3),1);
+      const d=Math.hypot(pos.x-m.tx,pos.z-m.tz);if(state==='play'){sfx('slam',Math.max(.2,1-d/20));if(d<8)shake=Math.max(shake,.3*(1-d/8))}
+      if(state==='play'&&d<1.5&&Math.abs(pos.y-R-gy)<1.3&&!pendHurt){pendHurt=new V3(pos.x-m.tx,.8,pos.z-m.tz);hurtK=3.4}}
+  })}
+// platform that blinks in and out of existence
+function addBlink(x,y,z,s,per,ph,pal){
+  return addBox({p:[x,y-.3,z],s:[s,.6,s],pal,mc:'#bfa6ff',move:(c,t)=>{const u=per_(t,ph,per),on=u<per*.62;c.off=!on;c.mesh.visible=on&&!(u>per*.62-.75&&Math.floor(u*12)%2)}})}
 
 /* ---------- STAGES ---------- */
 const STAGES=[
@@ -552,7 +659,7 @@ const STAGES=[
   [0,0,-22,3,'この先は<b>カーブ</b>。傾きを弱めて、ゆっくり曲がろう','この先は<b>カーブ</b>。ドラッグを小さくして、ゆっくり曲がろう',[[2.4,0,-35]]],
   [10.6,0,-40.5,3,'<b>傾きを戻すとブレーキ</b>！ この先の広場で、一回止まってみよう','<b>指を離すとブレーキ</b>！ この先の広場で、一回止まってみよう',[[12,0,-54]]],
   [12,0,-61.5,3,'赤いのは<b>バンパー</b>。当たると<b>ボヨン！</b>と弾き飛ばされるよ',null,[[10,.6,-70.5],[14,.6,-70.5],[12,.6,-74]]],
-  [12,0,-80.2,2.4,'<b>トゲ</b>に当たると、左上の<b>ハート</b>が1つ減っちゃう。全部なくなると<b>ダウン</b>！<br>回るトゲの<b>外側</b>を通り抜けよう',null,[[12,.8,-86],'#hp']],
+  [12,0,-80.2,2.4,'<b>トゲ</b>に当たると、左上の<b>ハート</b>が1つ減っちゃう。全部なくなると<b>ダウン</b>！<br>まんなかのトゲを<b>よけて</b>通り抜けよう',null,[[12,.8,-86],'#hp']],
   [12,0,-105,3,'<b>坂道</b>は少し強めに傾けて登ろう','<b>坂道</b>は少し大きくドラッグして登ろう',[[12,1.5,-116]]],
   [12,1.5,-117.6,2.4,'この先は<b>右に曲がる</b>よ。<b>カメラを回す</b>と行き先が見やすい！',null,['#camBtns',[22,1.5,-121]]],
   [14.5,1.5,-121,3.2,'あれが<b>動く床</b>。こっちに来て<b>止まるまで待って</b>から乗ろう',null,[[19,1.5,-121]],()=>camFwdX()>.6],
@@ -575,7 +682,7 @@ const STAGES=[
   // spike plaza: a slow spinning bar with a safe lane round the outside
   addBox({p:[12,-.5,-86],s:[10,1,12],pal:'meadow'});
   fence([7.15,0,-80.5],[7.15,0,-91.5]);fence([16.85,0,-80.5],[16.85,0,-91.5]);
-  spinBar(12,0,-86,6.2,.5,Math.PI/2);
+  addSpikeBlock(12,0,-86,2.6,2.6);
   // no rails
   road([12,0,-91.8],[12,0,-106.2],3.2,'grass2');
   // slope up, then a walled plaza so you can't roll straight off
@@ -596,7 +703,8 @@ const STAGES=[
   addBox({p:[0,-.5,0],s:[8,1,8],pal:'meadow'});
   path([[0,0,-3.5],[0,0,-6],[-3,0,-9.5],[-3,0,-12.5],[0,0,-16],[0,0,-18.6]],3.2,'grass2');
   addBox({p:[0,-.5,-25],s:[14,1,14],pal:'grass'});
-  addSweeper(0,0,-25,10.4,.95);
+  // pop-up spike floors: they blink red just before stabbing up
+  for(const [x,z,ph] of [[-3.2,-21.8,0],[3.2,-21.8,1.6],[0,-25,.8],[-3.2,-28.2,1.6],[3.2,-28.2,0]])addPopSpikes(x,0,z,2.4,2.4,3.2,ph);
   road([0,0,-32],[0,1.5,-42],4,'mint');
   addBox({p:[0,1,-45],s:[6,1,6],pal:'grass2'});
   const MW=Math.PI*2/8;
@@ -610,32 +718,35 @@ const STAGES=[
   gemsAt([[-1.5,0,-7.8],[-3,0,-11],[-1.5,0,-14.3],[-5.8,0,-19.2],[5.8,0,-19.2],[-5.8,0,-30.8],[5.8,0,-30.8],
    [0,.75,-37],[0,1.5,-53],[0,1.5,-57],[-1.5,1.5,-70],[-4.8,1.5,-71.5],[-6.6,1.5,-74.5],[-5,1.5,-77.2],[-3.8,1.5,-79.4],[3.8,1.5,-79.4]]);
  }},
-{name:'ゆうやけガーデン',theme:'dusk',time:70,song:'sky',diff:'中級 ★★★☆☆',
- route:[[0,0,2.5],[0,0,-6],[5,0,-11],[10,0,-16],[10,0,-28],[10,0,-35],[0,0,-35],[-13,2,-35],[-12,1,-43],[-4,0,-48],[-4,0,-54]],
+{name:'ゆうやけガーデン',theme:'dusk',time:85,song:'sky',diff:'中級 ★★★☆☆',
+ route:[[0,0,2.5],[0,0,-6],[5,0,-11],[10,0,-16],[10,0,-28],[10,0,-35],[0,0,-35],[-13,2,-35],[-13,2,-45],[-13,2,-56],[-13,2,-64]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'meadow'});
-  // S-bend into a cross-wind conveyor
   path([[0,0,-3],...arc(5,-6,5,180,270,5,0),...arc(5,-16,5,90,0,5,0).slice(1)],3.2,'grass2');
-  belt([10,0,-16],[10,0,-28.2],2.8,0,-2);
-  // pinball garden
-  addDisc(10,0,-35,7,0,'grass');
-  for(let k=0;k<6;k++){const a=(30+k*60)*D2R;addBumper(10+3.2*Math.cos(a),0,-35+3.2*Math.sin(a))}
-  addBumper(10,0,-35);
+  // spiked pillars sliding across the straight
+  road([10,0,-16],[10,0,-28.2],3.4,'grass');
+  addSpikePillar([7.5,-19.8],[12.5,-19.8],0,3.4,0);addSpikePillar([12.5,-24.6],[7.5,-24.6],0,3.4,1.7);
+  // the one spinning spike bar in the whole game sweeps the garden
+  addDisc(10,0,-35,7,0,'grass');spinBar(10,0,-35,12.4,.75,0);
   road([3.3,0,-35],[-1.6,0,-35],2.8,'grass2');
-  // spring jump to a floating island
   addSpring(-2.6,0,-35,[-13,2,-35],1);
   addDisc(-13,2,-35,4.2,0,'meadow');
-  // winding downhill
-  path([[-13,2,-38.2],[-13,1.4,-41.5],[-11,.8,-44.5],[-7.5,.3,-46.3],[-4,0,-47.6]],3,'grass',{ext:.5});
-  addBox({p:[-4,-.5,-52],s:[8,1,9],pal:'goal'});
-  addStomp(-4,-51.5,0,.6);
-  addGoal(-4,0,-55);
-  gemsAt([[1.46,0,-9.54],[8.54,0,-12.46],[10,0,-19],[10,0,-22.5],[10,0,-26],
-   ...[0,60,120,240,300].map(d=>[10+5.3*Math.cos(d*D2R),0,-35+5.3*Math.sin(d*D2R)]),
-   [-13,2,-35],[-12.3,1.1,-43],[-9.2,.55,-45.5],[-7.2,0,-48.6],[-.8,0,-48.6]]);
+  // spike walls shoot out from the sides
+  road([-13,2,-38.6],[-13,2,-52.2],3,'grass2');
+  for(const [z,d,ph] of [[-41.6,1,0],[-45.2,-1,1.15],[-48.8,1,2.3]]){addPusher(-13-d*2.5,2,z,d,1.6,3.4,ph);rail([-13,2,z+1.3],[-13,2,z-1.3],3,d)}
+  // two rows of pop-up spikes with a safe strip (and a heart) between them
+  addBox({p:[-13,1.5,-56],s:[7,1,8],pal:'meadow'});
+  addPopSpikes(-13,2,-54.2,7,2,2.8,0);addPopSpikes(-13,2,-57.8,7,2,2.8,1.4);
+  addHeart(-13,2,-56);
+  addBox({p:[-13,1.5,-63.5],s:[7,1,7],pal:'goal'});
+  addStomp(-13,-63,2,.6);
+  addGoal(-13,2,-66.5);
+  gemsAt([[1.46,0,-9.54],[8.54,0,-12.46],[10,0,-17.4],[10,0,-22.2],[10,0,-27],
+   ...[30,150,210,330].map(d=>[10+5.4*Math.cos(d*D2R),0,-35+5.4*Math.sin(d*D2R)]),
+   [-13,2,-35],[-13,2,-40],[-13,2,-43.4],[-13,2,-47],[-10.5,2,-56],[-15,2,-61],[-11,2,-61]]);
  }},
-{name:'ほしぞらタワー',theme:'night',time:85,song:'sky',diff:'上級 ★★★★☆',
- route:[[0,0,2.5],[4,0,-10],[8,0,-20],[0,1.5,-28],[-8,3,-20],[0,4.5,-12],[8,6,-20],[4,7,-27],[0,7,-20],[0,7,-30],[0,11,-37],[0,11,-45],[0,11,-55]],
+{name:'ほしぞらタワー',theme:'night',time:100,song:'sky',diff:'上級 ★★★★☆',
+ route:[[0,0,2.5],[4,0,-10],[8,0,-20],[0,1.5,-28],[-8,3,-20],[0,4.5,-12],[8,6,-20],[4,7,-27],[0,7,-20],[0,7,-30],[0,11,-37],[0,11,-45],[0,11,-55],[0,11,-65]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'meadow'});
   path([[0,0,-3.4],[0,0,-7],[4,0,-10.2],[8,0,-13.6],[8,0,-20.2]],3,'grass2');
@@ -647,42 +758,52 @@ const STAGES=[
   const e=sp[sp.length-1];joint(e,1.4,'meadow');
   road(e,[2,7,-23.46],2.6,'grass2');
   // turntable with a spiked bar on top of the tower
-  addDisc(0,7,-20,4.5,.45,'goal');addSweeper(0,7,-20,5,-1.05);
-  road([0,7,-24.3],[0,7,-31],2.4,'mint');
+  addDisc(0,7,-20,4.5,.45,'goal');
+  // narrow zigzag bridge
+  path([[0,7,-24.2],[1.5,7,-26.4],[-1.5,7,-28.7],[0,7,-31]],1.3,'mint');
   // lift up the cliff
   addLift(0,-32.6,7,11,3,6.5,0,'meadow');
   addBox({p:[0,8.5,-36.7],s:[4,5,5],pal:'grass2'});
   // spinning cross bridge
   addCross(0,11,-44.6,10,2,.55,'mint');
-  addBox({p:[0,10.5,-53.8],s:[7,1,8],pal:'goal'});
-  addBumper(-2,11,-54);addBumper(2,11,-54);
-  addGoal(0,11,-56.4);
-  gemsAt([[4,0,-10.2],...[3,6,9,12,15,18].map(i=>sp[i]),[-3.3,7,-20],[3.3,7,-20],[0,11,-32.6],[0,11,-39.6],[0,11,-44.6],[-2.8,11,-51.5],[2.8,11,-51.5]]);
+  // star platforms that blink in and out: wait for the next one to appear
+  for(let k=0;k<3;k++)addBlink(0,11,-51.3-3.2*k,2.6,3.6,-1.2*k,'mint');
+  addBox({p:[0,10.5,-63],s:[7,1,8],pal:'goal'});
+  addBumper(-2,11,-63.2);addBumper(2,11,-63.2);
+  addGoal(0,11,-65.6);
+  gemsAt([[4,0,-10.2],...[3,6,9,12,15,18].map(i=>sp[i]),[-3.3,7,-20],[3.3,7,-20],[1.5,7,-26.4],[-1.5,7,-28.7],[0,11,-32.6],[0,11,-39.6],[0,11,-44.6],[0,11,-54.5],[-2.6,11,-60.6],[2.6,11,-60.6]]);
  }},
-{name:'マグマ・ラッシュ',theme:'lava',time:75,song:'lava',diff:'上級 ★★★★☆',
+{name:'マグマ・ラッシュ',theme:'lava',time:85,song:'lava',diff:'上級 ★★★★☆',
  route:[[0,0,2.5],[2.4,0,-9],[0,0,-17.5],[0,0,-26],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,1,-71.5],[3.5,2,-84],[-3.5,2,-91],[0,2,-97]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
   path([[0,0,-3.3],[0,0,-5],[2.4,0,-8],[2.4,0,-10.2],[0,0,-13.8]],2.4,'basalt');
   addDisc(0,0,-17.5,4,.9,'rock2');
   addBox({p:[0,-.5,-25.5],s:[1.6,1,8],pal:'basalt'});
+  // magma balls leap across the narrow bridge
+  addFireball(-6,6,-23.2,0,2.6,0);addFireball(6,-6,-25.5,0,2.6,.9);addFireball(-6,6,-27.8,0,2.6,1.8);
   addBox({p:[0,-.5,-37.5],s:[3.2,1,16],pal:'rock'});
   addStomp(0,-33.2,0,0);addStomp(0,-37.5,0,.75);addStomp(0,-41.8,0,1.5);
   addBox({p:[0,-.5,-47.5],s:[7,1,4],pal:'rock2'});
+  // fire jets roar up one after another
+  addVent(-2.3,0,-47.5,3,0);addVent(0,0,-47.5,3,1);addVent(2.3,0,-47.5,3,2);
   // sliding floors: wide, slow, almost in step and touching, so you can ride them across
   const W2=Math.PI*2/8;
   for(let k=0;k<3;k++)addBox({p:[0,-.3,-51.5-4*k],s:[4.2,.6,4.05],pal:'obsid',move:(c,t)=>{const a=t*W2+k*.18;c.pos.x=1.8*Math.sin(a);c.lin.set(1.8*W2*Math.cos(a),0,0)}});
   addBox({p:[0,-.5,-63.5],s:[7,1,4],pal:'rock2'});
+  addVent(0,0,-63.5,2.6,0);addPool(-2.6,0,-63.5,.85);addPool(2.6,0,-63.5,.85);
   road([0,0,-65.4],[0,2,-77.4],2.8,'rock');
   addBox({p:[0,1.5,-78.6],s:[2.6,1,2.6],pal:'basalt'});
   path([[0,2,-79.6],[2.6,2,-81.6],[3.6,2,-84.6],[1.2,2,-87.6],[-2.6,2,-88.8],[-3.8,2,-91.6],[-1.8,2,-94.4]],2,'rock');
+  addVent(3.6,2,-84.6,3.2,0);addVent(-3.8,2,-91.6,3.2,1.6);
   addBox({p:[0,1.5,-97],s:[6,1,6],pal:'goal'});
-  addGoal(0,2,-98.5);
-  gemsAt([[1.2,0,-6.5],[2.4,0,-9.1],[1.2,0,-12],[-2.8,0,-17.5],[2.8,0,-17.5],[0,0,-25.5],[-1.6,0,-47.5],[0,0,-55.5],[1.6,0,-63.5],
+  addPool(-1.8,2,-97.6,.7);addPool(1.8,2,-97.6,.7);
+  addGoal(0,2,-99.5);
+  gemsAt([[1.2,0,-6.5],[2.4,0,-9.1],[1.2,0,-12],[-2.8,0,-17.5],[2.8,0,-17.5],[0,0,-25.5],[-1.15,0,-47.5],[0,0,-55.5],[-1.3,0,-63.5],
    [0,1,-71.4],[3.6,2,-84.6],[1.2,2,-87.6],[-3.8,2,-91.6],[0,2,-96]]);
  }},
-{name:'かざんガントレット',theme:'lava',time:95,song:'lava',diff:'超級 ★★★★★',
- route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-73],[4,4,-81]],
+{name:'かざんガントレット',theme:'lava',time:125,song:'lava',diff:'超級 ★★★★★',
+ route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-69],[7,4,-73],[1,4,-79],[7,4,-85],[4,4,-94]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
   path([[0,0,-3.3],[0,0,-6],[1.6,0,-9],[4.6,0,-10.4],[8,0,-10.4]],2.2,'basalt');
@@ -702,11 +823,18 @@ const STAGES=[
   addLift(4,-47.6,0,4,3,6.5,0,'obsid');
   addBox({p:[4,1.5,-51.6],s:[3.4,5,5],pal:'basalt'});
   path([[4,4,-54],[4,4,-57],[1.5,4,-60],[1.5,4,-63],[4,4,-66],[4,4,-69.2]],1.8,'rock');
-  addDisc(4,4,-73,4,-.8,'rock2');spinBar(4,4,-73,7.4,-.8,0);
-  addBox({p:[4,3.5,-80.5],s:[6,1,6],pal:'goal'});
-  addGoal(4,4,-82);
+  addHeart(4,4,-55.5);
+  // narrow maze over the lava while meteors rain down (red rings show where they land)
+  const ME=[[4,-70,7,-70],[7,-70,7,-73],[7,-73,7,-76],[7,-76,4,-76],[4,-76,1,-76],[1,-76,1,-79],[1,-79,1,-82],[1,-82,4,-82],[4,-82,7,-82],[7,-82,7,-85],[7,-85,7,-88],[7,-88,4,-88],
+    [4,-70,1,-70],[1,-70,1,-73],[7,-73,10,-73],[10,-73,10,-76],[4,-76,4,-79],[1,-82,-2,-82],[-2,-82,-2,-85],[4,-82,4,-85],[7,-88,10,-88]];
+  const MN=new Set();for(const [a,b,c,d] of ME){road([a,4,b],[c,4,d],1.5,'rock');MN.add(a+','+b);MN.add(c+','+d)}
+  for(const k of MN){const [x,z]=k.split(',').map(Number);addBox({p:[x,3.5,z],s:[1.5,1,1.5],pal:'basalt'})}
+  road([4,4,-88],[4,4,-91.2],1.5,'rock');
+  meteorZone(p=>p.z<-68.5&&p.z>-90.5,4);
+  addBox({p:[4,3.5,-94],s:[6,1,6],pal:'goal'});
+  addGoal(4,4,-95.5);
   gemsAt([[1.6,0,-9],[4.6,0,-10.4],[10.5,0,-10.4],[13.5,0,-10.4],[20,0,-26.4],[4,0,-31],[4,0,-37.6],[4,0,-44.4],[4,4,-47.6],
-   [1.5,4,-61.5],[4,4,-66],[1.2,4,-73],[6.8,4,-73],[4,4,-79]]);
+   [1.5,4,-61.5],[4,4,-66],[1,4,-73],[10,4,-76],[4,4,-79],[-2,4,-85],[4,4,-85],[10,4,-88]]);
  }}
 ];
 let SI=0,introCurve=null;
@@ -715,7 +843,7 @@ let SI=0,introCurve=null;
 function buildStage(i){
   SI=i;const S=STAGES[i];
   for(const c of [...stageG.children])stageG.remove(c);
-  cols=[];gems=[];bumpers=[];stompers=[];belts=[];
+  cols=[];gems=[];bumpers=[];stompers=[];belts=[];ticks=[];zones=[];hearts=[];
   applyTheme(S.theme);makeGemMats(S.theme);
   S.build();
   ring=new THREE.Mesh(new THREE.RingGeometry(1,1.25,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75}));
@@ -867,7 +995,7 @@ function resolve(c,pen){
     else if(vn<-3&&clock-lastBump>.12){sfx('clack',Math.min(1,-vn/14));lastBump=clock}
     if(vn<-3)squishV-=Math.min(6,-vn*.4);
     if(state==='play'&&!pendHurt){
-      if((c.harm&&vn<-.3)||(vn<-12&&n.y<.55)||(vn<-18))pendHurt=n.clone();
+      if((c.harm&&vn<-.3)||(vn<-12&&n.y<.55)||(vn<-18)){pendHurt=n.clone();hurtK=c.harm&&c.knock||0}
     }
   }
   if(n.y>.55){
@@ -908,7 +1036,7 @@ function collideCyl(c){
     else{if(rl>1e-6)n.set(lx/rl,0,lz/rl);else n.set(1,0,0);pen=side+R}}
   resolve(c,pen);
 }
-function moveAll(t){for(const c of cols)if(c.move)c.move(c,t)}
+function moveAll(t){for(const c of cols)if(c.move)c.move(c,t);for(const f of ticks)f(t)}
 function step(dt){
   moveAll(lt);lt+=dt;
   if(springT>0){springT-=dt;vel.x+=grav.x*dt*.2;vel.z+=grav.z*dt*.2;vel.y-=G*dt}else vel.addScaledVector(grav,dt);
@@ -920,7 +1048,7 @@ function step(dt){
   const sp=vel.length();if(sp>40)vel.multiplyScalar(40/sp);
   pos.addScaledVector(vel,dt);
   grounded=false;
-  for(let it=0;it<2;it++)for(const c of cols){c.type==='box'?collideBox(c):collideCyl(c);if(pendCrush)return}
+  for(let it=0;it<2;it++)for(const c of cols){if(c.off)continue;c.type==='box'?collideBox(c):collideCyl(c);if(pendCrush)return}
 }
 
 /* ============ INPUT ============ */
@@ -1128,6 +1256,7 @@ function sfx(k,v=1){
     osc('sine',1500,t,1.3,.2,o,{to:180,glide:1.3,rel:.12,vib:7,vd:35,vdel:.2});osc('triangle',1500,t,1.3,.05,o,{to:180,glide:1.3,rel:.12});break;
   case'twinkle':[96,100,103].forEach((m,i)=>osc('sine',mf(m),t+i*.06,0,.12,o,{dec:.35,send:verb}));break;
   case'splash':nz(t,.25,.35,o,'lowpass',1400,1,{to:300});osc('sine',600,t,0,.2,o,{to:180,glide:.12,dec:.14});break;
+  case'fire':nz(t,.5,.3,o,'bandpass',700,.7,{to:1800});osc('sawtooth',90,t,0,.08,o,{to:60,glide:.4,dec:.4,lp:600});break;
   case'sizzle':nz(t,.7,.12,o,'highpass',4500,.7);break;
   case'timeup': // "ブッブー"
     osc('square',330,t,.09,.13,o,{lp:1800,rel:.03});osc('square',262,t+.16,.32,.13,o,{lp:1800,rel:.08});break;
@@ -1168,7 +1297,7 @@ function resetRun(){
   world.quaternion.identity();shell.quaternion.identity();shell.visible=true;ballG.visible=true;
   poco.rotation.set(0,0,0);poco.scale.set(1,1,1);poco.position.set(0,-.17,0);poco.visible=true;goalUp=false;gVy=0;
   if(charred){charred=false;setChar(false)}
-  gems.forEach(g=>{g.got=false;g.k=0;g.g.visible=true;g.g.scale.setScalar(1)});
+  hearts.forEach(h=>{h.got=false;h.s.visible=true});gems.forEach(g=>{g.got=false;g.k=0;g.g.visible=true;g.g.scale.setScalar(1)});
   if(tape)tape.visible=true;confetti.visible=false;clearParts();starsG.visible=false;moveAll(0);stompers.forEach(s=>s.down=false);hpHud();duck(.45);
 }
 function setState(s){state=s;stateT=0;if(s!=='play')hideTip()}
@@ -1217,7 +1346,7 @@ function hurt(nrm){
   if(inv>0)return;
   hp--;hpHud(true);inv=1.8;shake=.45;flash();sfx('hurt');faceHold=1;faceHoldK='hurt';cryDrops(4);
   tmp.copy(nrm);tmp.y=0;if(tmp.lengthSq()<1e-4)tmp.set(Math.sin(camYaw),0,Math.cos(camYaw));tmp.normalize();
-  vel.addScaledVector(tmp,5);vel.y=Math.max(vel.y,4.5);
+  const kb=hurtK||5;hurtK=0;vel.addScaledVector(tmp,kb);vel.y=Math.max(vel.y,Math.min(4.5,kb));
   if(hp<=0){setState('ko');say('ダウン…<small>もう、むり…</small>',1);sfx('ko');duck(.12,.3)}
 }
 function crush(c){
@@ -1402,7 +1531,7 @@ function drawMap(){
   const g=mg,W=mcv.width,H=mcv.height;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
   const sc=W/52,ca=Math.cos(camYaw),sa=Math.sin(camYaw),cx=W/2,cy=H*.6;
   const P=(x,z)=>{const dx=x-pos.x,dz=z-pos.z;return[cx+(dx*ca-dz*sa)*sc,cy+(dx*sa+dz*ca)*sc]};
-  const list=cols.filter(c=>c.mc).sort((p,q)=>p.pos.y-q.pos.y);
+  const list=cols.filter(c=>c.mc&&!c.off).sort((p,q)=>p.pos.y-q.pos.y);
   for(const c of list){const dyy=c.pos.y-pos.y;g.globalAlpha=dyy<-4?.55:.95;g.fillStyle=c.mc;g.beginPath();
     if(c.type==='box'){const h=c.h;for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){_mv.set(a*h.x,h.y,b*h.z).applyQuaternion(c.quat).add(c.pos);const p=P(_mv.x,_mv.z);g.lineTo(p[0],p[1])}g.closePath()}
     else{const p=P(c.pos.x,c.pos.z);g.arc(p[0],p[1],Math.max(1.5,c.r*sc),0,7)}
@@ -1458,6 +1587,7 @@ function update(dt){
   else if(['ready','play','goal','fall','ko'].includes(state)&&!goalUp){
     acc+=dt;let k=0;while(acc>=SUB&&k<14){step(SUB);acc-=SUB;k++;if(pendCrush)break}if(k>=14)acc=0;
   }
+  if(state==='play'&&inv<=0&&!pendHurt&&!pendCrush)for(const z of zones){const v=z(lt);if(v){pendHurt=v;hurtK=v.k||0;break}}
   if(pendCrush){const c=pendCrush;pendCrush=null;pendHurt=null;crush(c)}
   else if(pendHurt){const h=pendHurt;pendHurt=null;if(state==='play')hurt(h)}
   air=grounded?0:air+dt;inv=Math.max(0,inv-dt);comboT-=dt;if(comboT<=0)combo=0;
@@ -1557,6 +1687,7 @@ function update(dt){
   }else if(state==='play'){
     T-=dt;checkTips();if(grounded){lastGY=pos.y;lastGP.copy(pos)}
     const s=Math.ceil(T);if(T<=10&&s!==lastTick&&s>0){lastTick=s;sfx('tick')}
+    for(const h of hearts){if(h.got)continue;h.s.position.y=h.y+Math.sin(clock*3)*.12;if(hp<3&&h.s.position.distanceToSquared(pos)<.9){h.got=true;h.s.visible=false;hp++;hpHud(true);sfx('allgems');sparkle(tmp.copy(h.s.position),0xff6a8a,18,4);say('ハート回復！');faceHold=1;faceHoldK='happy'}}
     for(const g of gems)if(!g.got&&g.g.position.distanceToSquared(pos)<.72){g.got=true;gemsGot++;sfx('gem');combo++;comboT=1.6;
       sparkle(g.g.position,GEMC[STAGES[SI].theme][2],14);sparkle(g.g.position,0xffffff,6,2);
       const gc=$('gemC');gc.classList.remove('bump');void gc.offsetWidth;gc.classList.add('bump');
