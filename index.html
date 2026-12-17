@@ -1183,7 +1183,7 @@ function addPlanet(x,y,z,r,col,ringC){const p=addM(stageG,new THREE.SphereGeomet
 const crysM=new THREE.MeshPhongMaterial({color:0xb08aff,emissive:0x4a1a9a,shininess:120,specular:0xffffff,transparent:true,opacity:.9,flatShading:true});
 function addCrystal(x,y,z,s){const g=new THREE.Group();g.position.set(x,y,z);stageG.add(g);for(let i=0;i<4;i++){const c=addM(g,new THREE.OctahedronGeometry(.35*s,0),crysM,(Math.random()-.5)*.6*s,.3*s,(Math.random()-.5)*.6*s);c.scale.y=2+Math.random()*1.5;c.rotation.set((Math.random()-.5)*.6,Math.random()*3,(Math.random()-.5)*.6)}}
 
-/* ---------- amusement park: loop, squeaky hammers, trampolines, launcher, bells, targets ---------- */
+/* ---------- amusement park: loop, squeaky hammers, trampolines, bells, slingshot, giant targets ---------- */
 let loopOn=false,launchLock=null,launchRet=null;
 const invM=new THREE.MeshBasicMaterial({visible:false});
 const stripeTex=(a,b,n)=>canv(64,64,g=>{for(let i=0;i<n;i++){g.fillStyle=i%2?b:a;g.fillRect(i*64/n,0,64/n,64)}});
@@ -1264,60 +1264,93 @@ function addBell(x,y,z,col){const g=new THREE.Group();g.position.set(x,y,z);stag
   const gm=hiddenGem(x,y-.95,z);let sT=-9;
   ticks.push(t=>{const k=Math.max(0,1-(clock-sT)/2.2);sw.rotation.z=Math.sin((clock-sT)*11)*.5*k;b.material.emissive.setHex(gm.got?0xc08000:0x6a4000);g.position.y=y+Math.sin(t*1.3+x)*.12;
     if(state==='play'&&!gm.got&&Math.hypot(pos.x-x,pos.y-y+.35,pos.z-z)<1.45){sT=clock;grabGem(gm);sfx('bell');sparkle(tmp.set(x,y,z),0xffe14a,22,5)}})}
-// bullseye board standing at (x,y,z) facing +z (yaw turns it): hit the middle to catch the gem
-const tgtTex=new THREE.CanvasTexture(canv(256,256,g=>{const C=['#ff3d5a','#ffffff','#ff3d5a','#ffffff','#ffd23f'];for(let i=0;i<5;i++){g.fillStyle=C[i];g.beginPath();g.arc(128,128,124-i*25,0,7);g.fill()}}));
-function addTarget(x,y,z,r,yaw,fy){yaw=yaw||0;fy=fy||0;const q=new Q().setFromAxisAngle(new V3(0,1,0),yaw);
-  const c=addBox({p:[x,y,z],s:[r*2,r*2,.3],mat:[hamYel,hamYel,hamYel,hamYel,new THREE.MeshLambertMaterial({map:tgtTex,transparent:true,alphaTest:.5}),hamYel],q,mc:'#ff3d5a'});c.soft=true;
-  const fx=Math.sin(yaw),fz=Math.cos(yaw);
-  for(const sd of[-1,1]){const hh=y-fy;const p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,hh,8),hamStick);p.position.set(x+sd*r*.6*fz-fx*.25,fy+hh/2,z-sd*r*.6*fx-fz*.25);stageG.add(p)}
-  const gm=hiddenGem(x+fx*.75,y-.65,z+fz*.75);
-  ticks.push(t=>{if(state==='play'&&!gm.got){const dx=pos.x-x,dy=pos.y-y,dz=pos.z-z,al=dx*fx+dz*fz,sd=dx*fz-dz*fx;
-    if(al<1.1&&al>-.2&&Math.hypot(sd,dy)<r*.42){grabGem(gm);sfx('bell');sparkle(tmp.set(x+fx*.4,y,z+fz*.4),0xffe14a,26,5)}}});return c}
-// launcher: roll into the cup, pull back (drag down / tilt back / ↓) to charge, let go to fire.
-// left/right turns the aim. yaw0: base direction (0 = toward -z). ang: launch elevation. v0..v1: speed range
-const lpTop=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(canv(128,128,g=>{g.fillStyle='#ffd23f';g.fillRect(0,0,128,128);g.fillStyle='#ff4a6a';g.beginPath();g.arc(64,64,56,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(64,64,40,0,7);g.fill();g.fillStyle='#ff4a6a';g.font='800 30px "Baloo 2",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('SET',64,66)}))});
+// ---- slingshot stage helpers ----
+let hitStop=0;
+function wow(at,big){hitStop=Math.max(hitStop,big?.12:.08);shake=Math.max(shake,big?.5:.32);burst(at);sparkle(at,0xffe14a,big?40:26,big?8:6)}
+const tgtTex=new THREE.CanvasTexture(canv(512,512,g=>{const C=['#ff3d5a','#ffffff','#ff3d5a','#ffffff','#ffd23f'],R=[250,200,150,100,62];for(let i=0;i<5;i++){g.fillStyle=C[i];g.beginPath();g.arc(256,256,R[i],0,7);g.fill()}
+  g.strokeStyle='#8a1030';g.lineWidth=6;for(const r of R){g.beginPath();g.arc(256,256,r,0,7);g.stroke()}}));
+const tgtHitTex=new THREE.CanvasTexture(canv(512,512,g=>{const C=['#ffd23f','#ffffff','#ffd23f','#ffffff','#ff3d5a'],R=[250,200,150,100,62];for(let i=0;i<5;i++){g.fillStyle=C[i];g.beginPath();g.arc(256,256,R[i],0,7);g.fill()}}));
+// a giant standing bullseye board (r = radius, ~3.5 = 7 m across). hit it anywhere: gem; hit the yellow middle: a second gem.
+// mv(t) -> x offset for a sliding board
+function addBigTarget(x,y,z,r,yaw,mv){yaw=yaw||0;const q=new Q().setFromAxisAngle(new V3(0,1,0),yaw),fx=Math.sin(yaw),fz=Math.cos(yaw);
+  const face=new THREE.MeshLambertMaterial({map:tgtTex,transparent:true,alphaTest:.5});
+  const c=addBox({p:[x,y,z],s:[r*2,r*2,.5],mat:invM,q,mc:'#ff3d5a',
+    move:mv?(c,t)=>{const o=mv(t),o2=mv(t+.01);c.pos.set(x+o*fz,y,z-o*fx);c.lin.set((o2-o)*100*fz,0,-(o2-o)*100*fx)}:null});c.soft=true;
+  // legs and a back frame (look only, they ride with the board)
+  for(const sd of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,y+.6,8),hamStick);p.position.set(sd*r*.55,-(y)/2-.3,-.45);c.mesh.add(p)}
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(r*1.02,r*1.02,.5,56),hamYel);body.rotation.x=Math.PI/2;body.castShadow=true;c.mesh.add(body);
+  const fg=new THREE.Group();fg.position.z=.27;c.mesh.add(fg);
+  const fm=new THREE.Mesh(new THREE.CircleGeometry(r*1.02,64),face);fg.add(fm);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(r*1.02,.18,8,64),hamYel);fg.add(rim);
+  const gA=hiddenGem(x,y+r+.75,z),gB=hiddenGem(x+fx*.6,y,z+fz*.6);let wob=-9;
+  ticks.push(t=>{const cx=c.pos.x,cz=c.pos.z;
+    if(!gA.got&&clock-wob>.3){gA.g.position.set(cx,y+r+.75,cz);gA.y=y+r+.75}if(!gB.got&&clock-wob>.3){gB.g.position.set(cx+fx*.6,y,cz+fz*.6);gB.y=y}
+    const k=Math.max(0,1-(clock-wob)/1.2);fg.scale.setScalar(1+Math.sin((clock-wob)*22)*.06*k);fg.rotation.z=Math.sin((clock-wob)*15)*.08*k;
+    face.map=k>0&&Math.floor((clock-wob)*8)%2===0?tgtHitTex:tgtTex;
+    if(state!=='play')return;const dx=pos.x-cx,dy=pos.y-y,dz=pos.z-cz,al=dx*fx+dz*fz,sd=dx*fz-dz*fx,d=Math.hypot(sd,dy);
+    if(al<.25+R+.15&&al>-.3&&d<r+.2&&clock-wob>.6){wob=clock;const at=tmp.set(cx+fx*.5,y,cz+fz*.5);
+      if(d<r*.3){grabGem(gB);grabGem(gA);sfx('bull');wow(at,true)}else{grabGem(gA);sfx('hit');wow(at,false)}}});return c}
+// a big round landing island with a bullseye; land straight in the middle for the floating gem
+const eyeTex=new THREE.CanvasTexture(canv(512,512,g=>{const C=['#ffffff','#ff3d5a','#ffffff','#ff3d5a','#ffd23f'],R=[250,200,150,108,75];for(let i=0;i<5;i++){g.fillStyle=C[i];g.beginPath();g.arc(256,256,R[i],0,7);g.fill()}}));
+const eyes=[];
+function addBullseye(x,y,z,r,pal,noDisc){if(!noDisc)addDisc(x,y,z,r,0,pal||'candy');
+  flatMesh(new THREE.CircleGeometry(r*.82,48),decal(new THREE.MeshBasicMaterial({map:eyeTex,transparent:true})),x,y+.035,z);
+  const gm=hiddenGem(x,y+2.2,z);eyes.push({x,y,z,r:r*.82,gm})}
+function eyeLand(){for(const e of eyes){const d=Math.hypot(pos.x-e.x,pos.z-e.z);if(Math.abs(pos.y-R-e.y)<.5&&d<e.r){const at=tmp.set(pos.x,e.y+.6,pos.z);
+  if(d<e.r*.3){grabGem(e.gm);sfx('bull');wow(at,true)}else if(d<e.r*.62){sfx('hit');shake=Math.max(shake,.2);sparkle(at,0xffe14a,18,5)}else sfx('set');return}}}
+// Y-shaped slingshot. roll onto the pad: the ball hops into the pouch.
+// pull back (drag down / tilt toward you / hold ↓) and let go to shoot. pulling to one side shoots to the other.
+// yaw0: base direction (0 = toward -z). ang: elevation. v0..v1: speed range. spread: max aim swing
+const woodM=new THREE.MeshLambertMaterial({color:0xc07a3a}),woodD=new THREE.MeshLambertMaterial({color:0x8a4e22}),bandM=new THREE.MeshLambertMaterial({color:0xff3d7a}),pouchM=new THREE.MeshLambertMaterial({color:0x6a3a1a});
+const slPad=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(canv(128,128,g=>{g.fillStyle='#ffd23f';g.fillRect(0,0,128,128);g.fillStyle='#ff4a6a';g.beginPath();g.arc(64,64,56,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(64,64,40,0,7);g.fill();g.fillStyle='#ff4a6a';g.beginPath();g.moveTo(64,22);g.lineTo(92,62);g.lineTo(74,62);g.lineTo(74,100);g.lineTo(54,100);g.lineTo(54,62);g.lineTo(36,62);g.fill()}))});
 const lpSide=new THREE.MeshLambertMaterial({map:tex(stripeTex('#ff4a6a','#ffd23f',8),4,1)});
 const dotM=new THREE.SpriteMaterial({map:glowTex,color:0xff2a7a,depthWrite:false,transparent:true});
-function addLauncher(x,y,z,yaw0,ang,v0,v1,spread){spread=spread===undefined?.45:spread;
-  addCyl({p:[x,y-.2,z],r:1.25,hh:.2,seg:30,mat:[lpSide,lpTop,lpSide],mc:'#ffd23f'});
-  const L={x,y,z,yaw0,aim:0,pw:0,cool:0};
-  const G=new THREE.Group();G.position.set(x,y,z);stageG.add(G);
-  // plunger behind the ball: knob, rod and a coil that squashes as you pull
-  const coil=new THREE.Group();G.add(coil);
-  for(let i=0;i<7;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.32,.05,6,16),new THREE.MeshPhongMaterial({color:0xd8dce8,shininess:90,specular:0xffffff}));t.position.z=.15+i*.17;coil.add(t)}
-  coil.position.set(0,.5,.55);
-  const knob=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),hamRed);G.add(knob);
-  const rod=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.5,8),new THREE.MeshPhongMaterial({color:0xd8dce8}));rod.rotation.x=Math.PI/2;G.add(rod);
-  const plate=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.1,16),hamYel);plate.rotation.x=Math.PI/2;G.add(plate);
-  // aim arrow on the floor in front
-  const ac=canv(64,128,g=>{g.fillStyle='#fff';g.beginPath();g.moveTo(32,0);g.lineTo(62,36);g.lineTo(44,36);g.lineTo(44,128);g.lineTo(20,128);g.lineTo(20,36);g.lineTo(2,36);g.fill()});
-  const am=decal(new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(ac),transparent:true,color:0x7aff9a}),2);
-  const arrow=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.8),am);arrow.rotation.x=-Math.PI/2;const aw=new THREE.Group();aw.add(arrow);aw.position.y=.03;G.add(aw);
-  const dots=[];for(let i=0;i<14;i++){const s=new THREE.Sprite(dotM);s.scale.setScalar(.42);s.visible=false;stageG.add(s);dots.push(s)}
-  const vOf=()=>{const yw=yaw0+L.aim,v=v0+(v1-v0)*L.pw;return[-Math.sin(yw)*v*Math.cos(ang),v*Math.sin(ang),-Math.cos(yw)*v*Math.cos(ang)]};
+const UPV=new V3(0,1,0);
+function band(m,a,b){const d=tmp.subVectors(b,a),l=d.length();m.position.addVectors(a,b).multiplyScalar(.5);m.scale.set(1,Math.max(.01,l),1);m.quaternion.setFromUnitVectors(UPV,d.normalize())}
+function addSling(x,y,z,yaw0,ang,v0,v1,spread){spread=spread===undefined?.35:spread;
+  addCyl({p:[x,y-.2,z],r:1.2,hh:.2,seg:30,mat:[lpSide,slPad,lpSide],mc:'#ffd23f'});
+  const L={x,y,z,yaw0,aim:0,pw:0,cool:0,set:0,from:new V3(),hist:[],fly:false};
+  const G=new THREE.Group();G.position.set(x,y,z);G.rotation.y=yaw0;stageG.add(G);
+  const FZ=-1.25,TY=2.35,TX=1.05,RY=1.75;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.26,1.3,10),woodM);trunk.position.set(0,.65,FZ);trunk.castShadow=true;G.add(trunk);
+  const knot=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),woodD);knot.position.set(0,1.3,FZ);G.add(knot);
+  for(const sd of[-1,1]){const a=new THREE.Mesh(new THREE.CylinderGeometry(.15,.2,1.5,10),woodM);a.position.set(sd*TX/2,1.3+(TY-1.3)/2,FZ);a.rotation.z=-sd*Math.atan2(TX,TY-1.3);a.castShadow=true;G.add(a);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),woodD);tip.position.set(sd*TX,TY,FZ);G.add(tip)}
+  const bands=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1,6),bandM);G.add(m);return m});
+  const pouch=new THREE.Mesh(new THREE.BoxGeometry(.9,.5,.16),pouchM);G.add(pouch);
+  const dots=[];for(let i=0;i<16;i++){const s=new THREE.Sprite(dotM.clone());s.scale.setScalar(.45);s.visible=false;stageG.add(s);dots.push(s)}
+  const lp=new V3(),wp=new V3(),tipL=new V3(-TX,TY,FZ),tipR=new V3(TX,TY,FZ);
+  const pouchAt=(pw,aim,o)=>{const d=pw*2.1;return o.set(Math.sin(aim)*d,RY-pw*.55,FZ+Math.cos(aim)*d)};
+  const vOf=(pw,aim)=>{const yw=yaw0+aim,v=v0+(v1-v0)*pw;return[-Math.sin(yw)*v*Math.cos(ang),v*Math.sin(ang),-Math.cos(yw)*v*Math.cos(ang)]};
+  const startOf=(pw,aim,o)=>{pouchAt(pw,aim,o);return G.localToWorld(o)};
   forces.push(dt=>{
-    if(launchLock!==L){if(!launchLock&&state==='play'&&clock>L.cool&&Math.hypot(pos.x-x,pos.z-z)<.95&&Math.abs(pos.y-R-y)<.35){launchLock=L;launchRet=null;L.pw=0;L.aim=0;sfx('set')}return}
+    if(launchLock!==L){if(!launchLock&&state==='play'&&clock>L.cool&&Math.hypot(pos.x-x,pos.z-z)<1.05&&Math.abs(pos.y-R-y)<.4){launchLock=L;launchRet=null;L.pw=0;L.aim=0;L.set=0;L.from.copy(pos);L.hist.length=0;sfx('set')}return}
     if(state!=='play'){launchLock=null;return}
-    pos.set(x,y+R+.02,z);vel.set(0,0,0);springT=0;springAir=false;
-    const pull=Math.max(0,-inp.y);L.aim=clamp(L.aim-inp.x*1.1*dt,-spread,spread);
-    if(pull>.12)L.pw+=(pull-L.pw)*Math.min(1,2.6*dt);
-    else if(L.pw>.1){const v=vOf();vel.set(...v);pos.y+=.08;launchLock=null;launchRet=L;L.cool=clock+.9;springT=30;airCtl=0;springAir=true;grounded=false;
-      sfx('launch');sparkle(tmp.copy(pos),0xffe066,16,4);L.pw=0}
-    else L.pw=0;
-    camYaw=yaw0+L.aim;camHold=.6});
-  ticks.push(t=>{const on=launchLock===L,yw=yaw0+(on?L.aim:0);G.rotation.y=yw;
-    const k=on?L.pw:0;coil.scale.z=1-k*.55;const back=.55+1.2*(1-k*.55);knob.position.set(0,.5,back+.15);rod.position.set(0,.5,back-.6);plate.position.set(0,.5,.6+k*.0);
-    aw.position.z=-1.6-k*.8;arrow.scale.set(1,1+k*1.2,1);am.color.setHSL(.33-.33*k,1,.6);aw.visible=on;
-    for(let i=0;i<dots.length;i++){const d=dots[i];d.visible=on&&L.pw>.04;if(!d.visible)continue;const v=vOf(),tt=(i+1)*.045;d.position.set(x+v[0]*tt,y+R+v[1]*tt-.5*G_*tt*tt,z+v[2]*tt)}})
+    vel.set(0,0,0);springT=0;springAir=false;
+    if(L.set<1){L.set=Math.min(1,L.set+dt/.22);startOf(0,0,wp);const u=L.set;pos.lerpVectors(L.from,wp,u*u*(3-2*u));pos.y+=Math.sin(u*Math.PI)*.8;camYaw=yaw0;camHold=.6;return}
+    const kd=keys.d,pull=Math.max(0,-inp.y);
+    if(keys.l||keys.r)L.aim=clamp(L.aim-((keys.r||0)-(keys.l||0))*.7*dt,-spread,spread);
+    else if(pull>.12)L.aim+=(clamp(inp.x*spread*1.4,-spread,spread)-L.aim)*Math.min(1,10*dt);
+    if(kd)L.pw=Math.min(1,L.pw+.85*dt);
+    else if(pull>.12)L.pw+=(Math.min(1,pull*1.15)-L.pw)*Math.min(1,10*dt);
+    L.hist.push([clock,L.pw,L.aim]);while(L.hist.length&&L.hist[0][0]<clock-.15)L.hist.shift();
+    if(!kd&&pull<=.12){let b=null;for(const h of L.hist)if(!b||h[1]>b[1])b=h;
+      if(b&&b[1]>.12){L.pw=b[1];L.aim=b[2];startOf(L.pw,L.aim,pos);vel.set(...vOf(L.pw,L.aim));launchLock=null;launchRet=L;L.cool=clock+1;L.fly=true;springT=30;airCtl=0;springAir=true;grounded=false;
+        sfx('snap');sparkle(tmp.copy(pos),0xffe066,14,4);L.snap=clock}
+      L.pw=0;L.hist.length=0;if(launchLock!==L)return}
+    startOf(L.pw,L.aim,pos);
+    camYaw=yaw0+L.aim*.5;camHold=.6});
+  ticks.push(t=>{const on=launchLock===L;
+    if(L.fly&&(grounded||!springAir)){L.fly=false;if(grounded)eyeLand()}
+    if(on&&L.set>=1)pouchAt(L.pw,L.aim,lp);else{const k=Math.max(0,1-(clock-(L.snap||-9))/.5);lp.set(0,RY+Math.sin((clock-(L.snap||-9))*30)*.25*k,FZ-.35*k)}
+    if(on&&L.set<1){wp.copy(pos);G.worldToLocal(wp);lp.copy(wp).lerp(lp,1-L.set)}
+    pouch.position.set(lp.x,lp.y,lp.z+.48);pouch.rotation.y=on?L.aim:0;
+    const back=tmp.set(lp.x,lp.y,lp.z+.5);const b2=back.clone();band(bands[0],tipL,b2.set(lp.x-.4,lp.y,lp.z+.5));band(bands[1],tipR,back.set(lp.x+.4,lp.y,lp.z+.5));
+    for(let i=0;i<dots.length;i++){const d=dots[i];d.visible=on&&L.set>=1&&L.pw>.06;if(!d.visible)continue;const v=vOf(L.pw,L.aim),tt=(i+1)*.05;startOf(L.pw,L.aim,wp);d.position.set(wp.x+v[0]*tt,wp.y+v[1]*tt-.5*G_*tt*tt,wp.z+v[2]*tt);d.material.opacity=1-i/dots.length*.6}})
   return L}
 const G_=22;
 function relaunch(){const L=launchRet;launchRet=null;pos.set(L.x,L.y+R+.3,L.z);vel.set(0,0,0);springT=0;springAir=false;airCtl=1;lastGY=L.y+R;lastGP.copy(pos);
   camYaw=L.yaw0;camSnap=true;L.cool=0;sfx('fall');puff(tmp.copy(pos),0xffffff,1.2,new V3(0,1,0),.6)}
-// "pachinko" pins standing on a (possibly sloping) floor: rows between a and b
-const pinM=new THREE.MeshPhongMaterial({color:0xe8ecf6,specular:0xffffff,shininess:120});
-function addPins(a,b,w,rows,cols){for(let i=0;i<rows;i++){const u=(i+.5)/rows,y=a[1]+(b[1]-a[1])*u,z=a[2]+(b[2]-a[2])*u,n=cols-(i%2);
-  for(let j=0;j<n;j++){const x=a[0]-w/2+w*(j+.5+(i%2)*.5)/cols+Math.sin(i*7.3+j*3.1)*.05;const c=addCyl({p:[x,y+.45,z],r:.13,hh:.55,seg:10,mat:pinM,mc:'#e8ecf6'});c.soft=true;
-    const h=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),hamYel);h.position.y=.55;c.mesh.add(h)}}}
 // a glowing lip on a jump ramp (looks only)
 function jumpMark(x,y,z,w){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,.3),new THREE.MeshBasicMaterial({color:0xffe066}));m.position.set(x,y+.02,z+.15);stageG.add(m)}
 
@@ -1603,48 +1636,40 @@ const STAGES=[
    [.85,2.55,-244.7],[1.7,5.25,-242],[2.55,2.55,-239.3],
    ...this.arcs,...this.jump2]);
  },jump1:[[0,2.65,-158.8],[0,2.85,-161.4],[0,2.65,-164]],arcs:[[3.4,3,-263.7],[3.4,4.2,-273.5],[3.4,5.4,-282.5],[3.4,6,-292.3]],jump2:[[3.4,6.45,-324.9],[3.4,7.05,-329.1],[3.4,6.45,-332.9]]},
-{name:'ポーン！ショットパーク',theme:'park',time:150,song:'park',diff:'★★★★☆',
- route:[[0,0,2.5],[0,0,-5],[0,0,-10],[0,0,-25],[0,0,-30],[0,0,-34],[4.8,0,-44.3],[4.8,0,-50],[4.8,0,-54.5],[4.8,6,-69],[4.8,4.4,-78],[4.8,2,-87],[4.8,0,-97],[4.8,0,-99],[4.8,0,-114],[4.8,4,-130],[4.8,4,-134]],
- tips:[[0,0,-7,2.2,'これは<b>発射台</b>！ 乗ったら<b>スマホを手前にかたむけて</b>パワーをため、<b>水平にもどすと発射</b>！ 左右にかたむけると<b>ねらいが変わる</b>よ','これは<b>発射台</b>！ 乗ったら<b>下にドラッグ</b>してパワーをため、<b>指をはなすと発射</b>！ 左右で<b>ねらいを調整</b>しよう（キーなら<b>↓</b>でため、はなして発射）',[[0,0,-10],[0,4.3,-17.6]]],
-  [0,0,-31.6,2,'<b>的</b>のまんなかに当てると<b>ジェムゲット</b>！ 光る<b>点線</b>を見てねらいをつけよう',null,[[5.65,2.4,-46.3]]]],
- build(){
+{name:'ポーン！パチンコパーク',theme:'park',time:150,song:'park',diff:'★★★☆☆',
+ route:[[0,0,2.5],[0,0,-4],[0,0,-8],[0,0,-24],[0,0,-27],[0,0,-36],[4.5,0,-38],[4.5,0,-54],[4.5,0,-57],[4.5,0,-66],[-3,0,-66],[-16,4,-66],[-21.5,4,-66]],
+ tips:[[0,0,-4.5,2.2,'これは<b>パチンコ</b>！ 乗ったら<b>スマホを手前にかたむけて</b>ゴムを引っぱり、<b>水平にもどすと発射</b>！ 左右にかたむけると<b>反対がわへ飛ぶ</b>よ','これは<b>パチンコ</b>！ 乗ったら<b>下にドラッグ</b>してゴムを引っぱり、<b>指をはなすと発射</b>！ 横に引くと<b>反対がわへ飛ぶ</b>よ（キーなら<b>↓</b>長押しでため、はなして発射）',[[0,0,-8],[0,0,-24]]],
+  [0,0,-25.2,1.6,'<b>巨大な的</b>に当てると<b>ジェム</b>！ まんなかの<b>黄色</b>ならもう1こ！',null,[[-2,3.7,-42]]]],
+ build(){eyes.length=0;
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'candy'});
-  road([0,0,-3.5],[0,0,-7.8],3,'pop');
-  // shot 1: over the bell onto the bullseye island
-  addBox({p:[0,-.5,-10],s:[5,1,5],pal:'lemon'});addLauncher(0,0,-10,0,.78,7,22);
-  addBell(0,4.7,-17.6,0xff5a8a);
-  addBox({p:[0,-.5,-25],s:[7,1,7],pal:'pop'});flatMesh(new THREE.CircleGeometry(2.4,40),decal(new THREE.MeshBasicMaterial({map:tgtTex,transparent:true})),0,.03,-25);
-  // shot 2: the bullseye board
-  road([0,0,-28.4],[0,0,-31.6],3,'pop');
-  addBox({p:[0,-.5,-34],s:[5,1,5],pal:'lemon'});addLauncher(0,0,-34,-.432,.55,7,24);
-  addBox({p:[4.8,-.5,-44.3],s:[6,1,8],pal:'candy'});addTarget(5.65,2.42,-46.26,1.6,-.432,0);
-  // shot 3: up to the high island
-  road([4.8,0,-48.2],[4.8,0,-52.1],3,'pop');
-  addBox({p:[4.8,-.5,-54.5],s:[5,1,5],pal:'lemon'});addLauncher(4.8,0,-54.5,0,.95,8,25);
-  addBell(4.8,6.9,-60.9,0x5ad8ff);
-  addBox({p:[4.8,5.5,-69],s:[7,1,7],pal:'pop'});
-  // pachinko slope: pins and bumpers on the way down
-  road([4.8,6,-72.4],[4.8,0,-94.6],8,'candy');rail([4.8,6,-72.4],[4.8,0,-94.6],8,-1);rail([4.8,6,-72.4],[4.8,0,-94.6],8,1);
-  const sy=z=>6*(z+94.6)/22.2;
-  addPins([4.8,sy(-76),-76],[4.8,sy(-91),-91],6,7,4);
-  addBumper(3,sy(-92.4),-92.4);addBumper(6.6,sy(-92.4),-92.4);
-  addBox({p:[4.8,-.5,-97.5],s:[8,1,6],pal:'lemon'});
-  rail([4.8,0,-94.4],[4.8,0,-100.5],8,-1);rail([4.8,0,-94.4],[4.8,0,-100.5],8,1);{const cu=addFence(4.8,0,-100.35,7.6,.7);cu.soft=true}
-  // shot 4: pick a bell (left, middle, right), land on the round island
-  addLauncher(4.8,0,-99,0,.7,7,22);
-  addBell(2.58,4.1,-106.2,0xffd23f);addBell(4.8,4.1,-106.6,0xff5a8a);addBell(7.02,4.1,-106.2,0x7aff9a);
-  addDisc(4.8,0,-114,3.2,0,'candy');
-  // shot 5: through the bell up to the goal
-  addLauncher(4.8,0,-114,0,.8,8,25);
-  addBell(4.8,6.4,-124.6,0xc08aff);
-  addBox({p:[4.8,3.5,-134],s:[9,1,14],pal:'goal'});
-  addGoal(4.8,4,-133);
-  gemsAt([[0,0,-5],[0,0,-25],[-2.4,0,-22.6],[2.4,0,-27.4],
-   [3.2,0,-41.4],[6.6,0,-42.6],
-   [4.8,6,-67.6],
-   [3.4,sy(-78.1),-78.1],[6.2,sy(-82.45),-82.45],[3.4,sy(-86.7),-86.7],[6.2,sy(-88.85),-88.85],
-   [4.8,0,-111.2],[4.8,4,-129]]);
+  road([0,0,-3.5],[0,0,-6.6],3,'pop');
+  // shot 1: through the bell, onto the bullseye island
+  addSling(0,0,-8,0,.72,12,22);
+  addBell(0,4.4,-16,0xff5a8a);
+  addBullseye(0,0,-24,4.5,'candy');
+  // shot 2: a giant standing target (7 m across)
+  addSling(0,0,-27,.133,.65,10,24,.3);
+  addBox({p:[0,-.5,-39.25],s:[16,1,10.5],pal:'lemon'});
+  addBigTarget(-2,3.7,-42.5,3.5,.133);
+  // shot 3: pick a bell (left, middle, right), land on the next bullseye island
+  addSling(4.5,0,-37,0,.72,12,22);
+  addBell(2,4.2,-45,0xffd23f);addBell(4.5,5,-45.5,0xff5a8a);addBell(7,4.2,-45,0x7aff9a);
+  addBullseye(4.5,0,-53,4.5,'pop');
+  // shot 4: the giant target slides left and right: time it
+  addSling(4.5,0,-56,0,.65,10,24,.3);
+  addBox({p:[4.5,-.5,-67.25],s:[20,1,10.5],pal:'candy'});
+  addBigTarget(4.5,3.7,-71.5,3.5,0,t=>Math.sin(t*1.4)*4.6);
+  // shot 5: sideways up to the goal plaza, bullseye in the middle
+  addSling(-3,0,-66,Math.PI/2,.9,12,22);
+  addBox({p:[-16.5,3.5,-66],s:[15,1,12],pal:'goal'});
+  addBullseye(-16,4,-66,4,null,true);
+  addGoal(-21.5,4,-66,Math.PI/2);
+  gemsAt([[0,0,-2],[0,0,-5],[-2.6,0,-21.6],[2.6,0,-21.6],
+   [5,0,-34.5],[-5,0,-35],[7.5,0,-38],
+   [2,0,-50.6],[7,0,-50.6],
+   [-6,0,-64],[12,0,-64]]);
  }},
+
 {name:'ガチャガチャこうじょう',theme:'factory',time:110,song:'factory',diff:'★★★☆☆',
  route:[[0,0,2.5],[0,0,-10],[0,0,-18],[0,0,-24],[0,0,-36],[0,0,-45],[2,0,-48.4],[-2,0,-54.8],[2,0,-61.2],[0,0,-65],[0,0,-77],[0,0,-83],[0,0,-91.4],[0,0,-100],[0,0,-115.5]],
  tips:[[0,0,-14.2,2.4,'<b>ベルトコンベア</b>に乗ると<b>矢印の向きに流される</b>よ。反対に傾けてふんばろう',null,[[0,0,-18]]],
@@ -2321,6 +2346,14 @@ function sfx(k,v=1){
     osc('sine',mf(88),t,0,.22,o,{dec:1.5,send:verb});osc('sine',mf(88)*2.76,t,0,.08,o,{dec:.7,send:verb});osc('sine',mf(88)*5.4,t,0,.04,o,{dec:.35});osc('triangle',mf(100),t+.02,0,.05,o,{dec:.9,send:verb});break;
   case'launch': // launcher "シュポーン"
     nz(t,.25,.22,o,'bandpass',1400,1.2);osc('sine',180,t,0,.32,o,{to:880,glide:.14,dec:.3});osc('square',90,t,0,.12,o,{to:45,glide:.1,dec:.12,lp:900});break;
+  case'snap': // slingshot rubber "バチィン！ビューン"
+    nz(t,.06,.5,o,'highpass',2500,.8);osc('square',220,t,0,.16,o,{to:60,glide:.05,dec:.07,lp:1800});nz(t+.03,.35,.18,o,'bandpass',900,1.5,{to:2600});osc('sine',260,t+.02,0,.26,o,{to:1100,glide:.22,dec:.3});break;
+  case'hit': // big target "ドカーン！カンカン♪"
+    osc('sine',120,t,0,.5,o,{to:45,glide:.25,dec:.35});nz(t,.18,.35,o,'lowpass',1200,1);osc('sine',mf(84),t+.02,0,.2,o,{dec:.9,send:verb});osc('sine',mf(84)*2.76,t+.02,0,.07,o,{dec:.5});osc('sine',mf(91),t+.14,0,.2,o,{dec:1.1,send:verb});osc('sine',mf(91)*2.76,t+.14,0,.06,o,{dec:.5});break;
+  case'bull': // bullseye fanfare "ドカーン！パパパパーン♪"
+    osc('sine',120,t,0,.55,o,{to:45,glide:.25,dec:.35});nz(t,.2,.35,o,'lowpass',1400,1);
+    [72,76,79,84].forEach((m,i)=>{osc('square',mf(m),t+.08+i*.075,.07,.07,o,{lp:3200,rel:.05});osc('sine',mf(m+12),t+.08+i*.075,.07,.1,o,{rel:.08,send:verb})});
+    [84,88,91].forEach(m=>{osc('square',mf(m),t+.4,.5,.05,o,{lp:3200,rel:.3,vib:6,vd:mf(m)*.008,vdel:.1});osc('triangle',mf(m),t+.4,.5,.08,o,{rel:.4,send:verb})});break;
   case'set': // ball drops into the launcher "カチャッ"
     osc('square',700,t,0,.1,o,{to:350,glide:.04,dec:.06,lp:2600});osc('square',1050,t+.06,0,.08,o,{to:520,glide:.04,dec:.06,lp:2600});break;
   case'spring': // spring pad / goal launch: "ビヨーン"
@@ -2420,7 +2453,7 @@ function hpHud(pop){[...$('hp').children].forEach((h,i)=>{h.classList.toggle('of
 function resetRun(){
   $('gemC').classList.remove('all');cheerT=0;
   const S=STAGES[SI];
-  camHold=0;camSpin=0;{const st=S.start||[0,0,2.5];pos.set(st[0],st[1]+R+.02,st[2]);lastGY=st[1]+.5;lastGP.set(st[0],st[1]+.5,st[2]);camY=st[1]+.5}vel.set(0,0,0);springT=0;springAir=false;airCtl=1;loopOn=false;launchLock=null;launchRet=null;camYaw=0;lt=0;T=S.time;gemsGot=0;lastTick=99;hp=3;inv=0;shake=0;crushC=null;pendHurt=pendCrush=null;onFire=0;hurtFire=false;twinkled=false;combo=0;sink=0;sinkV=0;sinkFail=false;inSand=false;voidAt=null;hurtElec=false;zapT=0;ballG.scale.setScalar(1);{const T0=THEMES[S.theme];scene.fog.near=T0.fn;scene.fog.far=T0.ff}
+  camHold=0;camSpin=0;{const st=S.start||[0,0,2.5];pos.set(st[0],st[1]+R+.02,st[2]);lastGY=st[1]+.5;lastGP.set(st[0],st[1]+.5,st[2]);camY=st[1]+.5}vel.set(0,0,0);springT=0;springAir=false;airCtl=1;hitStop=0;loopOn=false;launchLock=null;launchRet=null;camYaw=0;lt=0;T=S.time;gemsGot=0;lastTick=99;hp=3;inv=0;shake=0;crushC=null;pendHurt=pendCrush=null;onFire=0;hurtFire=false;twinkled=false;combo=0;sink=0;sinkV=0;sinkFail=false;inSand=false;voidAt=null;hurtElec=false;zapT=0;ballG.scale.setScalar(1);{const T0=THEMES[S.theme];scene.fog.near=T0.fn;scene.fog.far=T0.ff}
   world.quaternion.identity();shell.quaternion.identity();shell.visible=true;ballG.visible=true;
   poco.rotation.set(0,0,0);poco.scale.set(1,1,1);poco.position.set(0,-.17,0);poco.visible=true;goalUp=false;gVy=0;
   if(charred){charred=false;setChar(false)}
@@ -2755,7 +2788,7 @@ function update(dt){
     const u=clamp((stateT-.7)/.9,0,1);crushC.pos.y=crushC.y0+SH*u*u*(3-2*u);crushC.lin.set(0,0,0)}
   else if(state==='lava'){moveAll(lt);lt+=dt}
   else if(['ready','play','goal','fall','ko'].includes(state)&&!goalUp){
-    acc+=dt;let k=0;while(acc>=SUB&&k<14){step(SUB);acc-=SUB;k++;if(pendCrush)break}if(k>=14)acc=0;
+    if(hitStop>0)hitStop-=dt;else{acc+=dt;let k=0;while(acc>=SUB&&k<14){step(SUB);acc-=SUB;k++;if(pendCrush)break}if(k>=14)acc=0}
   }
   if(state==='play'&&inv<=0&&!pendHurt&&!pendCrush)for(const z of zones){const v=z(lt);if(v){pendHurt=v;hurtK=v.k||0;hurtFire=!!v.fire;hurtElec=!!v.elec;break}}
   if(pendCrush){const c=pendCrush;pendCrush=null;pendHurt=null;crush(c)}
