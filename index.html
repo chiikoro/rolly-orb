@@ -1438,6 +1438,15 @@ const SONGS={
       mel:'Bb5 - A5 G5 D6 - - .|C#6 - E6 - A5 - - .|F6 - E6 D6 A5 - F5 A5|D6 - - C6 Bb5 - A5 G5|G5 - Bb5 - D6 - G6 -|E6 - C#6 - A5 - E5 -|D6 - - - A5 - D6 F6|E6 - - - - . . .'}},
   order:['I','A','B','A+','B+']}
 };
+// title screen: its own cheerful little tune
+SONGS.title={bpm:126,swing:.1,lead:'pop',bass:'bounce',
+  sec:{
+   I:{ch:['C','Am7','Fmaj7','G7'],kit:'light',pad:1,arp:1,mar:1},
+   A:{ch:['C','G','Am7','Em7','Fmaj7','C','Dm7','G7'],kit:'light',mar:1,
+      mel:'E5 . G5 . C6 - B5 A5|G5 - D5 - B4 . D5 G5|A5 . G5 E5 C5 - E5 G5|G5 - - - . . E5 F5|A5 . C6 . A5 - G5 F5|E5 - G5 - C5 . E5 G5|F5 E5 D5 C5 D5 - E5 F5|G5 - - - . . . .'},
+   B:{ch:['Fmaj7','G','Em7','Am7','Dm7','G','C','G7'],kit:'pop',pad:1,mar:1,
+      mel:'C6 - A5 - F5 . A5 C6|B5 - G5 - D5 . G5 B5|B5 - G5 E5 B4 - E5 G5|A5 - - . E5 . A5 C6|D6 - C6 - A5 - F5 D5|G5 - A5 B5 D6 - B5 G5|C6 - - - G5 - E5 -|D5 - - - . . G4 B4'}},
+  order:['I','A','B','A+']};
 // evening and night: light rearrangements of the daytime song (same tune, different feel)
 const arrange=(base,o,kits,extra)=>{const sec={};for(const k in base.sec)sec[k]=Object.assign({},base.sec[k],{kit:kits[base.sec[k].kit]||base.sec[k].kit},extra);return Object.assign({},base,o,{sec})};
 SONGS.dusk=arrange(SONGS.sky,{lead:'soft',pl:900},{},{pad:1});
@@ -1487,8 +1496,12 @@ function playStep(s,t){
     else{const m=ev.m-12;for(const dt of[-10,10])osc('sawtooth',mf(m),t,d,.04,lead,{lp:2600,rel:.08,det:dt,...vib});osc('square',mf(m-12),t,d,.025,lead,{lp:1200,rel:.08})}}
 }
 let musOn=false,nextT=0,stepI=0;
-function musicStart(){
+const titleMusic=()=>{if(state!=='title')return;initAudio();if(AC&&!(musOn&&songKey==='title'))musicStart('title')};
+// browsers only allow sound after a tap: start on the first one (iOS unlocks audio on touchend/click, not pointerdown)
+for(const ev of['pointerdown','touchend','click','keydown'])addEventListener(ev,()=>{if(state==='title'&&!(musOn&&songKey==='title'))titleMusic()},{capture:true});
+function musicStart(k){
   if(!AC)return;musicStop();
+  if(k){buildSong(k);musOn=true;stepI=0;nextT=AC.currentTime+.1;return}
   if(customBuf){customSrc=AC.createBufferSource();customSrc.buffer=customBuf;customSrc.loop=true;customSrc.connect(mus);customSrc.start();return}
   buildSong(STAGES[SI].song);musOn=true;stepI=0;nextT=AC.currentTime+.1}
 function musicStop(){musOn=false;if(customSrc){try{customSrc.stop()}catch(e){}customSrc=null}}
@@ -1694,7 +1707,7 @@ function startStage(i){
   initAudio();$('title').hidden=true;$('result').hidden=true;if(i!==SI)buildStage(i);lives=3;musicStart();begin(true);
   setTimeout(showMode,1200);setTimeout(()=>{if(tiltOn&&!gyro&&navigator.maxTouchPoints>0)showMode()},4500);
 }
-function toMenu(){musicStop();$('result').hidden=true;$('pauseOv').hidden=true;paused=false;document.body.classList.remove('paused');if(AC&&AC.state!=='running')AC.resume();$('hud').hidden=true;msg.textContent='';
+function toMenu(){musicStop();setTimeout(titleMusic,0);$('result').hidden=true;$('pauseOv').hidden=true;paused=false;document.body.classList.remove('paused');if(AC&&AC.state!=='running')AC.resume();$('hud').hidden=true;msg.textContent='';
   resetRun();setState('title');$('title').hidden=false}
 let permState='unknown';
 const needPerm=()=>typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function';
