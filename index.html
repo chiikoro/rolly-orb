@@ -25,7 +25,7 @@
 <style>
 :root{--ink:#13265a;--y:#ffd23f;--o:#ff8a2a;--b:#2a8cff;--p:#ff5c93;--g1:#e9fdff;--g2:#4fe3ff;--g3:#1a8ad0}
 body.lava{--g1:#eafff2;--g2:#3dff9a;--g3:#0a8a4a}
-body.desert{--g1:#fff0f4;--g2:#ff6a8a;--g3:#b0103a}body.factory{--g1:#fff6e0;--g2:#ffb84a;--g3:#a05a00}body.space{--g1:#effff0;--g2:#7aff9a;--g3:#1a8a3a}
+body.park{--g1:#f8ffe0;--g2:#b8f040;--g3:#4a8a00}body.desert{--g1:#fff0f4;--g2:#ff6a8a;--g3:#b0103a}body.factory{--g1:#fff6e0;--g2:#ffb84a;--g3:#a05a00}body.space{--g1:#effff0;--g2:#7aff9a;--g3:#1a8a3a}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 button{touch-action:manipulation}
@@ -143,6 +143,7 @@ body.paused #lesson,body.paused #lsDim{visibility:hidden}
 .stg.t-dusk{background:linear-gradient(#ffc6a8,#e8709a);color:#fff;text-shadow:0 2px 0 #6a1a40}
 .stg.t-night{background:linear-gradient(#5a6ad0,#1e2a6a);color:#fff;text-shadow:0 2px 0 #0a0f30}
 .stg.t-lava{background:linear-gradient(#ffb36b,#e0482a);color:#fff;text-shadow:0 2px 0 #5a1208}
+.stg.t-park{background:linear-gradient(#ffd8ee,#ff7ab8);color:#fff;text-shadow:0 2px 0 #8a1a5a}
 .stg.t-desert{background:linear-gradient(#ffe6a8,#e8a050)}
 .stg.t-factory{background:linear-gradient(#b8c2d4,#4e5a74);color:#fff;text-shadow:0 2px 0 #1a2030}
 .stg.t-space{background:linear-gradient(#8a5ae0,#1c0e50);color:#fff;text-shadow:0 2px 0 #0a0420}
@@ -364,16 +365,17 @@ const THEMES={
   dusk:{top:0x3a3a8a,hor:0xffa070,bot:0xc06a80,sunC:0xffc070,sd:[.25,.1,-.96],sea:0xb86a8a,ce:0x8a5a6a,fog:0xe8a090,fn:80,ff:330,hs:0xffe0c8,hg:0x8a60a0,hi:.72,sc:0xffb880,si:.85},
   night:{top:0x050a24,hor:0x2a3a7a,bot:0x141c40,sunC:0xdde8ff,sd:[-.3,.45,-.84],sea:0x0e1838,ce:0x1c2448,fog:0x1e2a58,fn:70,ff:300,hs:0x9ab0ff,hg:0x2a2050,hi:.62,sc:0xd0dcff,si:.72},
   lava:{top:0x2a0608,hor:0xff7a3a,bot:0x8a2410,sunC:0xffb060,fog:0x8a3020,fn:60,ff:330,hs:0xffc8a0,hg:0xff5a20,hi:.75,sc:0xffc890,si:.75},
+  park:{top:0x3a8cff,hor:0xffe0f2,bot:0x8ac8ff,sunC:0xfff0d0,sd:[.35,.6,-.7],sea:0x5ab0f0,ce:0x9a8ab8,fog:0xe0e8ff,fn:90,ff:360,hs:0xffffff,hg:0xd890c0,hi:.82,sc:0xfff4e0,si:.9},
   desert:{top:0x2a7ae8,hor:0xffe2b0,bot:0xe8b878,sunC:0xfff0c0,sd:[.3,.75,-.6],fog:0xf2d8a8,fn:90,ff:360,hs:0xfff6e4,hg:0xc8945a,hi:.82,sc:0xfff0d4,si:.95},
   factory:{top:0x0e121c,hor:0x4a4c62,bot:0x0a0c12,sunC:0xffa860,sd:[-.4,.35,-.85],fog:0x262c3a,fn:70,ff:300,hs:0xd8e0ff,hg:0x3a3040,hi:.82,sc:0xffe0c0,si:.8},
   space:{top:0x05030f,hor:0x2a1650,bot:0x0a0620,sunC:0x9a7aff,sd:[.5,.3,-.8],fog:0x160c30,fn:110,ff:420,hs:0xd8d0ff,hg:0x3a2a6a,hi:.8,sc:0xffffff,si:.95}
 };
-const BGC={sky:'#6f9fdc',dusk:'#c9788a',night:'#1a2550',lava:'#7a2c18',desert:'#d8a860',factory:'#2a3040',space:'#120a30'};
+const BGC={park:'#9ab8f0',sky:'#6f9fdc',dusk:'#c9788a',night:'#1a2550',lava:'#7a2c18',desert:'#d8a860',factory:'#2a3040',space:'#120a30'};
 const stars=(()=>{const N=800,p=new Float32Array(N*3);for(let i=0;i<N;i++){const a=rnd()*6.28,y=.05+rnd()*.95,r=Math.sqrt(1-y*y);p[i*3]=Math.cos(a)*r*700;p[i*3+1]=y*700;p[i*3+2]=Math.sin(a)*r*700}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
   const m=new THREE.Points(g,new THREE.PointsMaterial({size:3.2,map:glowTex,color:0xffffff,transparent:true,depthWrite:false,fog:false}));m.visible=false;bgG.add(m);return m})();
 // ---- world 2 backdrops: desert, factory, space ----
-const envDesert=new THREE.Group(),envFactory=new THREE.Group(),envSpace=new THREE.Group();bgG.add(envDesert,envFactory,envSpace);
+const envDesert=new THREE.Group(),envFactory=new THREE.Group(),envSpace=new THREE.Group(),envPark=new THREE.Group();bgG.add(envDesert,envFactory,envSpace,envPark);
 const facGears=[],facLamps=[],facSmoke=[],spacePl=[];
 { // desert: a sea of dunes far below, pyramids and red mesas on the horizon
   const Y=-60,fl=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.MeshLambertMaterial({color:0xe2b676}));fl.rotation.x=-Math.PI/2;fl.position.y=Y;envDesert.add(fl);
@@ -417,7 +419,32 @@ const facGears=[],facLamps=[],facSmoke=[],spacePl=[];
   const w=new THREE.Mesh(new THREE.SphereGeometry(34,32,20),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(wc),emissive:0x0a1a3a,fog:false}));w.position.set(260,-90,-260);envSpace.add(w);spacePl.push(w);
   const mo=new THREE.Mesh(new THREE.SphereGeometry(12,20,14),new THREE.MeshLambertMaterial({color:0xc8c4d8,emissive:0x2a2838,fog:false}));mo.position.set(170,110,-330);envSpace.add(mo);
 }
+
+const parkWheels=[];
+{ // amusement park far below: ferris wheels, circus tents and a roller coaster
+  const Y=-40,stc=(a,b,n)=>canv(64,64,g=>{for(let i=0;i<n;i++){g.fillStyle=i%2?b:a;g.fillRect(i*64/n,0,64/n,64)}});
+  const legM=new THREE.MeshLambertMaterial({color:0xf4f0ff});
+  for(const[x,y,z,r,ry]of[[-150,0,-260,55,.5],[190,-15,-330,40,-.4]]){const g=new THREE.Group();g.position.set(x,Y+y+r+12,z);g.rotation.y=ry;envPark.add(g);
+    const w=new THREE.Group();g.add(w);
+    w.add(new THREE.Mesh(new THREE.TorusGeometry(r,r*.025,8,64),legM));w.add(new THREE.Mesh(new THREE.TorusGeometry(r*.92,r*.015,6,64),legM));
+    for(let k=0;k<16;k++){const sp=new THREE.Mesh(new THREE.BoxGeometry(r*2,r*.012,r*.012),legM);sp.rotation.z=k/16*Math.PI;w.add(sp)}
+    const gond=[];for(let k=0;k<16;k++){const a=k/16*Math.PI*2,c=new THREE.Mesh(new THREE.BoxGeometry(r*.11,r*.1,r*.11),new THREE.MeshLambertMaterial({color:[0xff5a8a,0xffd23f,0x5ad8ff,0x7aff9a][k%4]}));c.position.set(Math.cos(a)*r,Math.sin(a)*r-r*.06,0);w.add(c);gond.push(c)}
+    for(const sd of[-1,1]){const l=new THREE.Mesh(new THREE.CylinderGeometry(r*.02,r*.03,r*1.25,8),legM);l.position.set(sd*r*.32,-r*.55,0);l.rotation.z=sd*.27;g.add(l)}
+    w.userData.g=gond;parkWheels.push(w)}
+  const tm=[['#ff4a6a','#ffffff'],['#ffd23f','#ff6a2a'],['#5a8aff','#ffffff'],['#7a3ae0','#ffd23f']];
+  for(const[x,z,s,k]of[[-90,-170,22,0],[110,-200,26,1],[-230,-120,20,2],[40,-300,30,3],[260,-150,22,0],[-60,-380,26,1],[150,80,20,2],[-180,60,24,3]]){
+    const m=new THREE.MeshLambertMaterial({map:tex(stc(tm[k][0],tm[k][1],8),3,1)});
+    const b=new THREE.Mesh(new THREE.CylinderGeometry(s,s,s*.7,24,1,true),m);b.position.set(x,Y+s*.35,z);envPark.add(b);
+    const c=new THREE.Mesh(new THREE.ConeGeometry(s*1.08,s*.9,24),m);c.position.set(x,Y+s*.7+s*.45,z);envPark.add(c);
+    const f=new THREE.Mesh(new THREE.ConeGeometry(s*.08,s*.25,4),new THREE.MeshLambertMaterial({color:0xffd23f}));f.position.set(x,Y+s*1.75,z);envPark.add(f)}
+  const pts=[];for(let i=0;i<=120;i++){const u=i/120*Math.PI*2;pts.push(new V3(Math.cos(u)*260,Y+30+Math.sin(u*5)*22+Math.sin(u*2)*10,-120+Math.sin(u)*190))}
+  const cv=new THREE.CatmullRomCurve3(pts,true);
+  envPark.add(new THREE.Mesh(new THREE.TubeGeometry(cv,400,1.4,6,true),new THREE.MeshLambertMaterial({color:0xff5a8a})));
+  for(let i=0;i<60;i++){const p=cv.getPoint(i/60),l=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,p.y-Y,5),legM);l.position.set(p.x,(p.y+Y)/2,p.z);envPark.add(l)}
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.MeshLambertMaterial({color:0x8ad870}));fl.rotation.x=-Math.PI/2;fl.position.y=Y;envPark.add(fl);
+}
 function envTick(dt){
+  if(envPark.visible)for(const w of parkWheels){w.rotation.z+=dt*.06;for(const c of w.userData.g)c.rotation.z=-w.rotation.z}
   if(envFactory.visible){for(const g of facGears)g.rotateZ(g.userData.w*dt);for(const l of facLamps)l.material.opacity=Math.sin(clock*3+l.userData.p)>.2?1:.25;
     for(const s of facSmoke){const u=(s.userData.p+clock*.05)%1;s.position.set(s.userData.x+u*20,s.userData.y+u*60,s.userData.z);s.scale.setScalar(14+u*40);s.material.opacity=.6*(1-u)}}
   if(envSpace.visible)for(const p of spacePl)p.rotation.y+=dt*.03}
@@ -425,9 +452,9 @@ function applyTheme(k){const T=THEMES[k];
   skyU.top.value.set(T.top);skyU.sunD.value.set(...(T.sd||[.4,.55,-.7])).normalize();skyU.hor.value.set(T.hor);skyU.bot.value.set(T.bot);skyU.sunC.value.set(T.sunC);
   scene.fog.color.set(T.fog);scene.fog.near=T.fn;scene.fog.far=T.ff;lavaU.fogC.value.set(T.fog);
   hemi.color.set(T.hs);hemi.groundColor.set(T.hg);hemi.intensity=T.hi;sun.color.set(T.sc);sun.intensity=T.si;
-  envSky.visible=['sky','dusk','night'].includes(k);sea.material.color.set(T.sea||0x3a9ae8);cloudMat.emissive.set(T.ce||0x6c86a8);envLava.visible=k==='lava';stars.visible=k==='night';rainbow.forEach(m=>m.visible=k!=='night');
-  envDesert.visible=k==='desert';envFactory.visible=k==='factory';envSpace.visible=k==='space';
-  for(const c of['lava','desert','factory','space']){document.body.classList.toggle(c,k===c);document.documentElement.classList.toggle(c,k===c)}
+  envSky.visible=['sky','dusk','night','park'].includes(k);sea.material.color.set(T.sea||0x3a9ae8);cloudMat.emissive.set(T.ce||0x6c86a8);envLava.visible=k==='lava';stars.visible=k==='night';rainbow.forEach(m=>m.visible=k!=='night');
+  envDesert.visible=k==='desert';envFactory.visible=k==='factory';envSpace.visible=k==='space';envPark.visible=k==='park';
+  for(const c of['lava','desert','factory','space','park']){document.body.classList.toggle(c,k===c);document.documentElement.classList.toggle(c,k===c)}
   const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=BGC[k];document.documentElement.style.background=BGC[k];
 }
 
@@ -445,6 +472,9 @@ const PAL={
   rock2:{a:'#6a4630',b:'#7e5638',s:'#36201a',t:'#4e3020',st:'rock',glow:1},
   basalt:{a:'#4f3d38',b:'#634e46',s:'#2a1c1a',t:'#3a2a26',st:'rock',glow:1},
   obsid:{a:'#3a2c34',b:'#4c3a44',s:'#1c1418',t:'#2c2028',st:'rock',glow:1},
+  candy:{a:'#ffa8d0',b:'#fff0f8',s:'#e0508e',t:'#ffd23f'},
+  pop:{a:'#8ae4ff',b:'#f4fcff',s:'#3a7ad8',t:'#ff6aa8'},
+  lemon:{a:'#ffe066',b:'#fff8d0',s:'#e8902a',t:'#7ae0ff'},
   sand:{a:'#f0cf8e',b:'#f5daa2',s:'#c8965a',t:'#e6bd78',st:'sand'},
   sand2:{a:'#e6be7a',b:'#edca8c',s:'#b8844a',t:'#d8a862',st:'sand'},
   sstone:{a:'#d8945a',b:'#e2a46c',s:'#9a5e34',t:'#c47e48',st:'brick'},
@@ -583,7 +613,7 @@ function addGoal(x,y,z,yaw){yaw=yaw||0;GOAL={x,y,z,yaw};const cs=Math.cos(yaw),s
 // gems: faceted brilliant cut + inner core + glow + halo ring
 const gemGeo=new THREE.LatheGeometry([new V2(.001,-.3),new V2(.25,.03),new V2(.28,.09),new V2(.2,.19),new V2(.001,.2)],8);
 const coreGeo=new THREE.OctahedronGeometry(.1),coreMat=new THREE.MeshBasicMaterial({color:0xffffff});
-const GEMC={sky:[0x7ff0ff,0x0a6a9a,0x6ae8ff],dusk:[0xffa8ee,0x8a1a7a,0xff8ae8],night:[0xfff07a,0x7a5a00,0xffe066],lava:[0x5dffb0,0x0a7a44,0x6affb8],
+const GEMC={park:[0xc8ff4a,0x3a6a00,0xd0ff60],sky:[0x7ff0ff,0x0a6a9a,0x6ae8ff],dusk:[0xffa8ee,0x8a1a7a,0xff8ae8],night:[0xfff07a,0x7a5a00,0xffe066],lava:[0x5dffb0,0x0a7a44,0x6affb8],
   desert:[0xff6a8a,0x8a0a2a,0xff7a9a],factory:[0xffb84a,0x8a4a00,0xffc060],space:[0x9effa0,0x1a7a3a,0x8aff9a]};
 let gemMat,gemGlowMat,gemRingMat;
 function makeGemMats(k){const[c,e,g]=GEMC[k];
@@ -597,7 +627,7 @@ function addGem(x,y,z){
   const core=new THREE.Mesh(coreGeo,coreMat);core.position.y=.02;g.add(core);
   const gl=new THREE.Sprite(gemGlowMat);gl.scale.setScalar(1.1);g.add(gl);
   const rg=new THREE.Mesh(ringGeo,gemRingMat);rg.rotation.x=Math.PI/2.4;g.add(rg);
-  gems.push({g,m,rg,got:false,k:0,y})}
+  gems.push({g,m,rg,got:false,k:0,y,p0:new V3(x,y,z)})}
 
 /* ---------- course-building helpers ---------- */
 const _eu=new THREE.Euler(0,0,0,'YXZ'),_dn=new V3();
@@ -1153,6 +1183,144 @@ function addPlanet(x,y,z,r,col,ringC){const p=addM(stageG,new THREE.SphereGeomet
 const crysM=new THREE.MeshPhongMaterial({color:0xb08aff,emissive:0x4a1a9a,shininess:120,specular:0xffffff,transparent:true,opacity:.9,flatShading:true});
 function addCrystal(x,y,z,s){const g=new THREE.Group();g.position.set(x,y,z);stageG.add(g);for(let i=0;i<4;i++){const c=addM(g,new THREE.OctahedronGeometry(.35*s,0),crysM,(Math.random()-.5)*.6*s,.3*s,(Math.random()-.5)*.6*s);c.scale.y=2+Math.random()*1.5;c.rotation.set((Math.random()-.5)*.6,Math.random()*3,(Math.random()-.5)*.6)}}
 
+/* ---------- amusement park: loop, squeaky hammers, trampolines, launcher, bells, targets ---------- */
+let loopOn=false,launchLock=null,launchRet=null;
+const invM=new THREE.MeshBasicMaterial({visible:false});
+const stripeTex=(a,b,n)=>canv(64,64,g=>{for(let i=0;i<n;i++){g.fillStyle=i%2?b:a;g.fillRect(i*64/n,0,64/n,64)}});
+// loop-the-loop: a ring of road in the y-z plane, centre (zc, y0+r); it drifts sideways by `shift` so the way out
+// runs beside the way in. Roll in fast along -z at x; you leave along -z at x+shift
+function addLoop(x,y0,zc,r,shift,pal){const N=36,th=.4,W=2.4,yc=y0+r,rr=r+th/2,L=2*Math.PI*rr/N*1.12;
+  for(let i=0;i<N;i++){const a=(i+.5)/N*Math.PI*2;
+    addBox({p:[x+shift*a/(Math.PI*2),yc-rr*Math.cos(a),zc-rr*Math.sin(a)],s:[W,th,L],r:[a,0,0],pal})}
+  // glowing rim lights round both edges (looks only)
+  const lm=new THREE.MeshBasicMaterial({color:0xfff2a0});
+  for(let i=0;i<N;i+=2){const a=(i+.5)/N*Math.PI*2;for(const sd of[-1,1]){const b=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),lm);b.position.set(x+shift*a/(Math.PI*2)+sd*(W/2+.05),yc-(r+.1)*Math.cos(a),zc-(r+.1)*Math.sin(a));stageG.add(b)}}
+  const lp={on:false,a:0};
+  forces.push(dt=>{const dz=zc-pos.z,dy=yc-pos.y,a=Math.atan2(dz,dy),d=Math.hypot(dz,dy);
+    if(!lp.on){loopOn=false;if(state==='play'&&Math.abs(pos.x-x)<1.4&&dz>-.3&&dz<1.4&&pos.y<y0+1.3&&vel.z<-4){lp.on=true;lp.a=a}return}
+    lp.a+=angD(a,lp.a);
+    if(lp.a<-.3||lp.a>Math.PI*2-.12||d<r-1.8||state!=='play'){if(lp.a>Math.PI*2-.12){vel.x*=.2;pos.x=x+shift}lp.on=false;loopOn=false;return}
+    loopOn=true;const tx=x+shift*clamp(lp.a/(Math.PI*2),0,1),om=(vel.y*Math.sin(a)-vel.z*Math.cos(a))/Math.max(d,.5);
+    vel.x=(tx-pos.x)*10+shift/(Math.PI*2)*om})}
+// squeaky toy hammer head (red body, yellow bellows ends); axis along local x
+const hamRed=new THREE.MeshLambertMaterial({color:0xff4a6a}),hamYel=new THREE.MeshLambertMaterial({color:0xffd23f}),hamStick=new THREE.MeshLambertMaterial({map:tex(stripeTex('#ffffff','#4ab0ff',4),1,4)});
+function hamHead(parent){const b=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.9,22),hamRed);b.rotation.z=Math.PI/2;b.castShadow=true;parent.add(b);
+  for(const sd of[-1,1]){const e=new THREE.Mesh(new THREE.CylinderGeometry(.56,.5,.26,22),hamYel);e.rotation.z=Math.PI/2;e.position.x=sd*.58;e.castShadow=true;parent.add(e);
+    for(const k of[.1,.2]){const t=new THREE.Mesh(new THREE.TorusGeometry(.52,.05,6,22),hamYel);t.rotation.y=Math.PI/2;t.position.x=sd*(.45+k);parent.add(t)}}}
+// pendulum hammer hanging from an arch over the road: swings across x; head bottom just above the floor at y
+function addHammer(x,y,z,L,amp,per,ph,span){span=span||3.6;const W=Math.PI*2/per,py=y+.62+L;
+  const c=addBox({p:[x,y+.62,z],s:[1.6,1.05,1.05],mat:invM,bounce:.45,mc:'#ff4a6a',
+    move:(c,t)=>{const b=amp*Math.sin(t*W+ph),bv=amp*W*Math.cos(t*W+ph);c.pos.set(x+L*Math.sin(b),py-L*Math.cos(b),z);c.mesh.rotation.z=b;c.qi.copy(c.quat).invert();c.lin.set(L*Math.cos(b)*bv,L*Math.sin(b)*bv,0)}});
+  c.soft=true;c.snd='piko';hamHead(c.mesh);
+  const st=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,L,8),hamStick);st.position.y=L/2+.45;c.mesh.add(st);
+  const pm=new THREE.MeshLambertMaterial({map:tex(stripeTex('#ff6aa8','#ffffff',2),1,4)});
+  for(const sd of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,py-y+.6,10),pm);p.position.set(x+sd*span,(py+y)/2-.3,z);p.castShadow=true;stageG.add(p)}
+  const bm=new THREE.Mesh(new THREE.BoxGeometry(span*2+.5,.3,.3),hamYel);bm.position.set(x,py,z);bm.castShadow=true;stageG.add(bm);
+  const hub=new THREE.Mesh(new THREE.SphereGeometry(.24,12,8),hamRed);hub.position.set(x,py,z);stageG.add(hub);return c}
+// merry-go-round hammers: arms turning round a post, heads sweeping the floor at y
+function addSpinHammer(x,y,z,R,w,n){n=n||2;
+  addCyl({p:[x,y+1.1,z],r:.5,hh:1.1,mat:[new THREE.MeshLambertMaterial({map:tex(stripeTex('#ff6aa8','#ffffff',4),3,1)}),hamYel,hamYel],mc:'#ff6aa8'});
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(.8,.8,16),hamRed);cap.position.set(x,y+2.6,z);cap.castShadow=true;stageG.add(cap);
+  for(let k=0;k<n;k++){const ph=k/n*Math.PI*2;
+    const c=addBox({p:[x+R,y+.62,z],s:[1.6,1.05,1.05],mat:invM,bounce:.45,mc:'#ff4a6a',
+      move:(c,t)=>{const a=t*w+ph;c.pos.set(x+R*Math.cos(a),y+.62,z+R*Math.sin(a));c.mesh.rotation.set(0,-a-Math.PI/2,0);c.qi.copy(c.quat).invert();c.lin.set(-R*w*Math.sin(a),0,R*w*Math.cos(a))}});
+    c.soft=true;c.snd='piko';hamHead(c.mesh);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,R),hamStick);arm.position.set(0,1.05,R/2);c.mesh.add(arm);
+    const rod=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.6,8),hamStick);rod.position.y=.75;c.mesh.add(rod)}}
+// trampoline: always throws you up at vy
+const trampTop=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(canv(128,128,g=>{g.fillStyle='#2a3a8a';g.fillRect(0,0,128,128);g.strokeStyle='#5ad8ff';g.lineWidth=5;for(const r of[56,38,20]){g.beginPath();g.arc(64,64,r,0,7);g.stroke()}g.fillStyle='#ffd23f';g.beginPath();for(let i=0;i<10;i++){const r=i%2?6:14,a=i/10*Math.PI*2-Math.PI/2;g.lineTo(64+Math.cos(a)*r,64+Math.sin(a)*r)}g.fill()}))});
+const trampSide=new THREE.MeshLambertMaterial({map:tex(stripeTex('#5ad8ff','#ffffff',8),4,1)});
+function addTramp(x,y,z,r,vy){const c=addCyl({p:[x,y+.04,z],r,hh:.08,seg:30,mat:[trampSide,trampTop,trampSide],mc:'#5ad8ff'});c.tramp=vy||11;c.soft=true;bumpers.push(c);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.1,8,30),hamYel);rim.rotation.x=Math.PI/2;rim.position.y=.08;c.mesh.add(rim);return c}
+// striped fence across a road (top at y+h)
+function addFence(x,y,z,w,h){const m=new THREE.MeshLambertMaterial({map:tex(stripeTex('#ff4a6a','#ffffff',4),Math.max(1,Math.round(w/2)),1)});
+  return addBox({p:[x,y+h/2,z],s:[w,h,.5],mat:[m,m,hamYel,hamYel,m,m],mc:'#ff4a6a'})}
+// a gem that is "caught" when the ball comes near some other point (a bell, a bullseye)
+function hiddenGem(x,y,z){addGem(x,y,z);return gems[gems.length-1]}
+function grabGem(gm){if(!gm.got){gm.g.position.copy(pos);gm.y=pos.y}}
+// a bell floating under a balloon: fly through it to ring it (and catch the gem inside)
+const bellGeo=(()=>{const p=[];for(let i=0;i<=12;i++){const u=i/12;p.push(new THREE.Vector2(.18+.5*Math.pow(u,1.6)+(u>.9?(u-.9)*1.2:0),.55-u*1.05))}return new THREE.LatheGeometry(p,24)})();
+const bellM=new THREE.MeshPhongMaterial({color:0xffc83a,emissive:0x6a4000,specular:0xffffff,shininess:90,side:THREE.DoubleSide});
+function addBell(x,y,z,col){const g=new THREE.Group();g.position.set(x,y,z);stageG.add(g);
+  const sw=new THREE.Group();sw.position.y=.75;g.add(sw);
+  const b=new THREE.Mesh(bellGeo,bellM.clone());b.position.y=-.75;b.castShadow=true;sw.add(b);
+  const knob=new THREE.Mesh(new THREE.TorusGeometry(.12,.04,6,12),bellM);knob.position.y=-.12;sw.add(knob);
+  const str=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1.8,4),new THREE.MeshBasicMaterial({color:0xffffff}));str.position.y=.9;g.add(str);
+  const bl=new THREE.Mesh(new THREE.SphereGeometry(.55,18,14),new THREE.MeshPhongMaterial({color:col||0xff5a8a,shininess:80,specular:0xffffff}));bl.scale.y=1.15;bl.position.y=2.3;g.add(bl);
+  const gm=hiddenGem(x,y-.95,z);let sT=-9;
+  ticks.push(t=>{const k=Math.max(0,1-(clock-sT)/2.2);sw.rotation.z=Math.sin((clock-sT)*11)*.5*k;b.material.emissive.setHex(gm.got?0xc08000:0x6a4000);g.position.y=y+Math.sin(t*1.3+x)*.12;
+    if(state==='play'&&!gm.got&&Math.hypot(pos.x-x,pos.y-y+.35,pos.z-z)<1.45){sT=clock;grabGem(gm);sfx('bell');say('DING!');sparkle(tmp.set(x,y,z),0xffe14a,22,5)}})}
+// bullseye board standing at (x,y,z) facing +z (yaw turns it): hit the middle to catch the gem
+const tgtTex=new THREE.CanvasTexture(canv(256,256,g=>{const C=['#ff3d5a','#ffffff','#ff3d5a','#ffffff','#ffd23f'];for(let i=0;i<5;i++){g.fillStyle=C[i];g.beginPath();g.arc(128,128,124-i*25,0,7);g.fill()}}));
+function addTarget(x,y,z,r,yaw,fy){yaw=yaw||0;fy=fy||0;const q=new Q().setFromAxisAngle(new V3(0,1,0),yaw);
+  const c=addBox({p:[x,y,z],s:[r*2,r*2,.3],mat:[hamYel,hamYel,hamYel,hamYel,new THREE.MeshLambertMaterial({map:tgtTex,transparent:true,alphaTest:.5}),hamYel],q,mc:'#ff3d5a'});c.soft=true;
+  const fx=Math.sin(yaw),fz=Math.cos(yaw);
+  for(const sd of[-1,1]){const hh=y-fy;const p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,hh,8),hamStick);p.position.set(x+sd*r*.6*fz-fx*.25,fy+hh/2,z-sd*r*.6*fx-fz*.25);stageG.add(p)}
+  const gm=hiddenGem(x+fx*.75,y-.65,z+fz*.75);
+  ticks.push(t=>{if(state==='play'&&!gm.got){const dx=pos.x-x,dy=pos.y-y,dz=pos.z-z,al=dx*fx+dz*fz,sd=dx*fz-dz*fx;
+    if(al<1.1&&al>-.2&&Math.hypot(sd,dy)<r*.42){grabGem(gm);sfx('bell');say('BULLSEYE!');sparkle(tmp.set(x+fx*.4,y,z+fz*.4),0xffe14a,26,5)}}});return c}
+// launcher: roll into the cup, pull back (drag down / tilt back / ↓) to charge, let go to fire.
+// left/right turns the aim. yaw0: base direction (0 = toward -z). ang: launch elevation. v0..v1: speed range
+const lpTop=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(canv(128,128,g=>{g.fillStyle='#ffd23f';g.fillRect(0,0,128,128);g.fillStyle='#ff4a6a';g.beginPath();g.arc(64,64,56,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(64,64,40,0,7);g.fill();g.fillStyle='#ff4a6a';g.font='800 30px "Baloo 2",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('SET',64,66)}))});
+const lpSide=new THREE.MeshLambertMaterial({map:tex(stripeTex('#ff4a6a','#ffd23f',8),4,1)});
+const dotM=new THREE.SpriteMaterial({map:glowTex,color:0xff2a7a,depthWrite:false,transparent:true});
+function addLauncher(x,y,z,yaw0,ang,v0,v1,spread){spread=spread===undefined?.45:spread;
+  addCyl({p:[x,y-.2,z],r:1.25,hh:.2,seg:30,mat:[lpSide,lpTop,lpSide],mc:'#ffd23f'});
+  const L={x,y,z,yaw0,aim:0,pw:0,cool:0};
+  const G=new THREE.Group();G.position.set(x,y,z);stageG.add(G);
+  // plunger behind the ball: knob, rod and a coil that squashes as you pull
+  const coil=new THREE.Group();G.add(coil);
+  for(let i=0;i<7;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.32,.05,6,16),new THREE.MeshPhongMaterial({color:0xd8dce8,shininess:90,specular:0xffffff}));t.position.z=.15+i*.17;coil.add(t)}
+  coil.position.set(0,.5,.55);
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),hamRed);G.add(knob);
+  const rod=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.5,8),new THREE.MeshPhongMaterial({color:0xd8dce8}));rod.rotation.x=Math.PI/2;G.add(rod);
+  const plate=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.1,16),hamYel);plate.rotation.x=Math.PI/2;G.add(plate);
+  // aim arrow on the floor in front
+  const ac=canv(64,128,g=>{g.fillStyle='#fff';g.beginPath();g.moveTo(32,0);g.lineTo(62,36);g.lineTo(44,36);g.lineTo(44,128);g.lineTo(20,128);g.lineTo(20,36);g.lineTo(2,36);g.fill()});
+  const am=decal(new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(ac),transparent:true,color:0x7aff9a}),2);
+  const arrow=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.8),am);arrow.rotation.x=-Math.PI/2;const aw=new THREE.Group();aw.add(arrow);aw.position.y=.03;G.add(aw);
+  const dots=[];for(let i=0;i<14;i++){const s=new THREE.Sprite(dotM);s.scale.setScalar(.42);s.visible=false;stageG.add(s);dots.push(s)}
+  const vOf=()=>{const yw=yaw0+L.aim,v=v0+(v1-v0)*L.pw;return[-Math.sin(yw)*v*Math.cos(ang),v*Math.sin(ang),-Math.cos(yw)*v*Math.cos(ang)]};
+  forces.push(dt=>{
+    if(launchLock!==L){if(!launchLock&&state==='play'&&clock>L.cool&&Math.hypot(pos.x-x,pos.z-z)<.95&&Math.abs(pos.y-R-y)<.35){launchLock=L;launchRet=null;L.pw=0;L.aim=0;sfx('set')}return}
+    if(state!=='play'){launchLock=null;return}
+    pos.set(x,y+R+.02,z);vel.set(0,0,0);springT=0;springAir=false;
+    const pull=Math.max(0,-inp.y);L.aim=clamp(L.aim-inp.x*1.1*dt,-spread,spread);
+    if(pull>.12)L.pw+=(pull-L.pw)*Math.min(1,2.6*dt);
+    else if(L.pw>.1){const v=vOf();vel.set(...v);pos.y+=.08;launchLock=null;launchRet=L;L.cool=clock+.9;springT=30;airCtl=0;springAir=true;grounded=false;
+      sfx('launch');sparkle(tmp.copy(pos),0xffe066,16,4);L.pw=0}
+    else L.pw=0;
+    camYaw=yaw0+L.aim;camHold=.6});
+  ticks.push(t=>{const on=launchLock===L,yw=yaw0+(on?L.aim:0);G.rotation.y=yw;
+    const k=on?L.pw:0;coil.scale.z=1-k*.55;const back=.55+1.2*(1-k*.55);knob.position.set(0,.5,back+.15);rod.position.set(0,.5,back-.6);plate.position.set(0,.5,.6+k*.0);
+    aw.position.z=-1.6-k*.8;arrow.scale.set(1,1+k*1.2,1);am.color.setHSL(.33-.33*k,1,.6);aw.visible=on;
+    for(let i=0;i<dots.length;i++){const d=dots[i];d.visible=on&&L.pw>.04;if(!d.visible)continue;const v=vOf(),tt=(i+1)*.045;d.position.set(x+v[0]*tt,y+R+v[1]*tt-.5*G_*tt*tt,z+v[2]*tt)}})
+  return L}
+const G_=22;
+function relaunch(){const L=launchRet;launchRet=null;pos.set(L.x,L.y+R+.3,L.z);vel.set(0,0,0);springT=0;springAir=false;airCtl=1;lastGY=L.y+R;lastGP.copy(pos);
+  camYaw=L.yaw0;camSnap=true;L.cool=0;sfx('fall');say('もういっかい!',1);puff(tmp.copy(pos),0xffffff,1.2,new V3(0,1,0),.6)}
+// "pachinko" pins standing on a (possibly sloping) floor: rows between a and b
+const pinM=new THREE.MeshPhongMaterial({color:0xe8ecf6,specular:0xffffff,shininess:120});
+function addPins(a,b,w,rows,cols){for(let i=0;i<rows;i++){const u=(i+.5)/rows,y=a[1]+(b[1]-a[1])*u,z=a[2]+(b[2]-a[2])*u,n=cols-(i%2);
+  for(let j=0;j<n;j++){const x=a[0]-w/2+w*(j+.5+(i%2)*.5)/cols+Math.sin(i*7.3+j*3.1)*.05;const c=addCyl({p:[x,y+.45,z],r:.13,hh:.55,seg:10,mat:pinM,mc:'#e8ecf6'});c.soft=true;
+    const h=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),hamYel);h.position.y=.55;c.mesh.add(h)}}}
+// decorations: a bunch of balloons tied to a little post, and the park entrance arch
+const blnGeo=new THREE.SphereGeometry(.42,16,12),blnC=[0xff5a8a,0xffd23f,0x5ad8ff,0x7aff9a,0xc08aff];
+function addBalloons(x,y,z,k){const g=new THREE.Group();g.position.set(x,y,z);stageG.add(g);
+  const sm=new THREE.MeshBasicMaterial({color:0xffffff});
+  for(let i=0;i<3;i++){const a=i*2.1+k,bx=Math.cos(a)*.45,bz=Math.sin(a)*.45,by=2.3+i*.35;
+    const b=new THREE.Mesh(blnGeo,new THREE.MeshPhongMaterial({color:blnC[(i+k)%5],shininess:90,specular:0xffffff}));b.scale.y=1.18;b.position.set(bx,by,bz);b.castShadow=true;g.add(b);
+    const s=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,by-.4,4),sm);s.position.set(bx/2,(by-.4)/2+.2,bz/2);s.rotation.set(bz*.5,0,-bx*.5);g.add(s)}
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,.4,8),hamYel);p.position.y=.2;g.add(p);
+  ticks.push(t=>{g.rotation.y=Math.sin(t*.8+k)*.25})}
+const gateTex=new THREE.CanvasTexture(canv(512,128,g=>{g.fillStyle='#ff4a6a';g.beginPath();g.roundRect?g.roundRect(4,4,504,120,50):g.rect(4,4,504,120);g.fill();
+  g.font='800 58px "M PLUS Rounded 1c",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle='#8a1a3a';g.strokeText('ちいころランド',256,68);g.fillStyle='#fff';g.fillText('ちいころランド',256,68)}));
+function parkGate(x,y,z,hw){const pm=new THREE.MeshLambertMaterial({map:tex(stripeTex('#ff6aa8','#ffffff',2),1,5)});
+  for(const sd of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.22,.26,4.2,12),pm);p.position.set(x+sd*hw,y+2.1,z);p.castShadow=true;stageG.add(p);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.38,14,10),hamYel);b.position.set(x+sd*hw,y+4.35,z);stageG.add(b)}
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(hw*2+.6,1.1),new THREE.MeshBasicMaterial({map:gateTex,transparent:true,side:THREE.DoubleSide}));s.position.set(x,y+3.7,z);stageG.add(s);
+  addBalloons(x-hw-.6,y,z+.4,0);addBalloons(x+hw+.6,y,z+.4,3)}
+
 /* ---------- STAGES ---------- */
 const STAGES=[
 {name:'はじめてのおさんぽ',theme:'sky',time:180,song:'sky',diff:'★☆☆☆☆',
@@ -1394,83 +1562,96 @@ const STAGES=[
    [4,11.42,-124],[4,14.62,-129],[4,17.05,-134],[4,18.83,-139],[4,19.82,-144],[4,20.01,-149],[4,19.48,-154],[4,18.17,-159],[4,16.04,-164],[4,13.05,-169],[4,9.24,-174]]);
  }},
 /* ---------- WORLD 2 ---------- */
-{name:'さらさらサンドロード',theme:'desert',time:110,song:'desert',diff:'★★★☆☆',
- route:[[0,0,2.5],[0,0,-12],[0,0,-23],[4,0,-27],[0,0,-32],[0,0,-39],[0,0,-48],[0,0,-58.5],[0,0,-64],[4.3,0,-70],[0,0,-76.5],[0,0,-87],[0,0,-95],[0,4,-108],[0,4,-114.5]],
- tips:[[0,0,-22.4,2.6,'これは<b>流砂</b>！ 乗ると<b>遅くなって</b>、止まると<b>沈んじゃう</b>。<b>止まらずに</b>渡りきろう',null,[[0,0,-27.2]]],
-  [0,0,-62.4,2.4,'まんなかに<b>アリジゴク</b>！ 近づくと<b>吸い込まれる</b>よ。<b>ふちを回って</b>進もう',null,[[0,0,-70]]],
-  [0,0,-78.4,2.2,'<b>くずれる床</b>だ。乗るとすぐ崩れるから、<b>止まらずに</b>駆け抜けよう',null,[[0,0,-84]]]],
+{name:'ビューン！ダッシュパーク',theme:'park',time:150,song:'park',diff:'★★★☆☆',
+ route:[[0,0,2.5],[0,0,-10],[0,0,-20],[0,0,-34],[0,0,-40],[0,0,-48],[0,0,-56],[0,0,-61],[-4,0,-66],[0,0,-71],[0,0,-80],[3.4,0,-88],[1.7,0,-95],[-.8,0,-97],[3.5,1.5,-106],[-1.5,3,-112],[1.5,4.5,-118],[0,5,-126],[0,5,-132],[0,5,-151],[0,5,-163],[0,5,-175]],
+ tips:[[0,0,-3.4,2.4,'<b>ダッシュ板</b>に乗ると<b>ビューン</b>と加速！ スピードにのったまま<b>トゲをよけて</b>進もう',null,[[0,0,-6]]],
+  [0,0,-38.4,2.2,'<b>ピコピコハンマー</b>がゆれてるよ。当たると<b>ふっとばされる</b>！ タイミングを見て通りぬけよう',null,[[0,1,-42.5]]],
+  [0,0,-72.6,2,'ダッシュ板から<b>一回転コースター</b>へ！ <b>まっすぐ</b>つっこめばぐるっと回れるよ',null,[[0,0,-75],[1.7,6.4,-84]]],
+  [0,5,-128.6,2.4,'<b>トランポリン</b>で大ジャンプ！ 勢いをつけて<b>柵を飛びこえよう</b>',null,[[0,5,-132]]]],
  build(){
-  addBox({p:[0,-.5,0],s:[7,1,7],pal:'sand'});addPalm(-2.8,0,1.6,3.2,.6);addPalm(2.9,0,1.2,3.6,.4);
-  // cactus slalom: the cacti leave room on one side only
-  road([0,0,-3.5],[0,0,-23.2],4.2,'sand2');
-  for(const [x,z] of [[-1,-7.5],[1,-11.5],[-1,-15.5],[1,-19.5]])addCactus(x,0,z);
-  // quicksand plaza: four pits, a winding way round them (or a quick dash straight through)
-  addBox({p:[0,-.5,-31],s:[12,1,16],pal:'sand'});
-  addQuicksand(0,0,-27.2,2.5);addQuicksand(-3.6,0,-32.4,2.1);addQuicksand(3.6,0,-32.4,2.1);addQuicksand(0,0,-36.6,1.7);
-  addCactus(-5.2,0,-24.2,1.6);addCactus(5.3,0,-38.2,1.6);
-  // sand river: it carries you off to the right
-  road([0,0,-38.8],[0,0,-41.2],3,'sand2');
-  belt([0,0,-41],[0,0,-55.2],4,0,3,SANDB);
-  addBox({p:[0,-.5,-58.5],s:[7,1,7],pal:'sand2'});addPalm(-2.9,0,-60.6,3.4,.5);addPalm(2.9,0,-56.4,3,.7);
-  // antlion arena
-  road([0,0,-61.8],[0,0,-63.8],3,'sand2');
-  addDisc(0,0,-70,6.4,0,'sand');addAntlion(0,0,-70,5.2);
-  road([0,0,-76.2],[0,0,-79.4],3,'sand2');
-  // crumbling stones over the drop
-  for(let k=0;k<6;k++)addCrumble(k%2?.5:-.5,0,-80.4-2.3*k,2.4,2.4);
-  addBox({p:[0,-.5,-95],s:[6,1,4],pal:'sstone'});
-  // up the pyramid steps against a slide of sand
-  belt([0,0,-97],[0,4,-108.2],4,-2.2,0,SANDB);
-  addBox({p:[0,3.5,-114.5],s:[9,1,13],pal:'goal'});
-  addGoal(0,4,-114.5);
-  // the great pyramid behind the goal (scenery)
-  {const p=new THREE.Mesh(new THREE.ConeGeometry(30,34,4),pyrM);p.rotation.y=Math.PI/4;p.position.set(0,-3,-150);stageG.add(p)}
-  gemsAt([[0,0,-5],[1.1,0,-7.5],[-1.1,0,-11.5],[1.1,0,-15.5],[-1.1,0,-19.5],
-   [0,0,-27.2],[4.1,0,-26.6],[0,0,-32.4],[-3.9,0,-37.4],
-   [-1.3,0,-44.5],[-1.3,0,-48.5],[-1.3,0,-52.5],
-   ...[0,30,150,180,210,330].map(d=>[4.2*Math.cos(d*D2R),0,-70+4.2*Math.sin(d*D2R)]),
-   [.5,0,-82.7],[.5,0,-87.3],[.5,0,-91.9],[0,1.07,-101],[0,2.5,-105]]);
- }},
-{name:'すなあらしオアシス',theme:'desert',time:140,song:'desert',diff:'★★★★☆',
- route:[[0,0,2.5],[0,0,-10],[0,0,-25],[0,0,-41],[-2,0,-49],[2,0,-52.8],[-1.6,0,-56.6],[2.4,0,-60.4],[-1.2,0,-64.2],[1.6,0,-67.6],[0,0,-73],[0,3,-90],[0,3,-98],[2.4,3,-103],[-2.4,3,-109.5],[2.4,3,-116],[0,3,-119],[0,3,-133],[0,3,-141]],
- tips:[[0,0,-2.6,2.4,'<b>砂あらし</b>の道！ 風見が<b>ピンと立ったら</b>強風の合図。<b>岩のかげ</b>に入って風をやりすごそう',null,[[-2.3,2.6,-8]]],
-  [0,0,-44.4,2.4,'一面の<b>流砂</b>！ <b>足場の石</b>から石へ、<b>勢いをつけて</b>渡っていこう',null,[[-2,0,-49],[2,0,-52.8]]]],
+  addBox({p:[0,-.5,0],s:[7,1,7],pal:'candy'});parkGate(0,0,-2.6,3.4);
+  // dash lane: speed past the spikes
+  road([0,0,-3.5],[0,0,-30.2],5,'pop');rail([0,0,-3.5],[0,0,-30.2],5,-1);rail([0,0,-3.5],[0,0,-30.2],5,1);
+  addDash(0,0,-6,0,-1,3,2.4,13);
+  for(const [x,z] of [[-.9,-12],[.9,-17],[-.9,-22],[.9,-27]])addSpikeBlock(x,0,z,3.2,1).knock=1.6;
+  addBox({p:[0,-.5,-34],s:[9,1,8],pal:'candy'});addBalloons(-3.6,0,-31,1);addBalloons(3.6,0,-37,2);
+  // swinging squeaky hammers over a narrow bridge
+  road([0,0,-37.8],[0,0,-58.2],3,'lemon');
+  addHammer(0,0,-42.5,3.6,1,2.8,0);addHammer(0,0,-48,3.6,1,2.8,2.1);addHammer(0,0,-53.5,3.6,1,2.8,4.2);
+  // merry-go-round of hammers
+  addBox({p:[0,-.5,-66],s:[12,1,12],pal:'pop'});addSpinHammer(0,0,-66,3.6,1.25,2);
+  rail([0,0,-60.2],[0,0,-71.8],12,-1);rail([0,0,-60.2],[0,0,-71.8],12,1);
+  // dash into the loop-the-loop
+  road([0,0,-71.8],[0,0,-84.3],2.6,'pop');addDash(0,0,-75,0,-1,2.4,2.4,23);
+  addLoop(0,0,-84,3.2,3.4,'candy');
+  road([3.4,0,-83.7],[3.4,0,-92.2],2.6,'pop');
+  addBox({p:[1.7,-.5,-97],s:[8,1,10],pal:'candy'});
+  const cu=addFence(1.7,0,-101.6,8,1.4);cu.soft=true;
+  // a chain of springs over the gap
+  addSpring(-.8,0,-98.4,[3.5,1.5,-106],1);
+  addBox({p:[3.5,-1.5,-106],s:[2.4,6,2.4],pal:'lemon'});addSpring(3.5,1.5,-106,[-1.5,3,-112],1);
+  addBox({p:[-1.5,0,-112],s:[2.4,6,2.4],pal:'lemon'});addSpring(-1.5,3,-112,[1.5,4.5,-118],1);
+  addBox({p:[1.5,1.5,-118],s:[2.4,6,2.4],pal:'lemon'});addSpring(1.5,4.5,-118,[0,5,-125.4],1);
+  addBox({p:[0,4.5,-126],s:[8,1,6],pal:'candy'});
+  // trampolines over the fences
+  road([0,5,-129],[0,5,-153.2],6,'pop');rail([0,5,-129],[0,5,-153.2],6,-1);rail([0,5,-129],[0,5,-153.2],6,1);
+  for(const z of[-135,-141.5,-148])addFence(0,5,z,5.8,1.3);
+  for(const z of[-132,-138.5,-145])addTramp(0,5,z,1.3,11);
+  // last dash between the sliding spike posts
+  road([0,5,-153],[0,5,-171.2],5,'candy');rail([0,5,-153],[0,5,-171.2],5,-1);rail([0,5,-153],[0,5,-171.2],5,1);
+  addDash(0,5,-155,0,-1,3,2.4,14);
+  addSpikePillar([-1.8,-160.5],[1.8,-160.5],5,2.4,0).knock=1.6;addSpikePillar([1.8,-166],[-1.8,-166],5,2.4,1.2).knock=1.6;
+  addBox({p:[0,4.5,-177],s:[9,1,14],pal:'goal'});
+  addGoal(0,5,-175);
+  gemsAt([[0,0,-8.5],[1.65,0,-12],[-1.65,0,-17],[1.65,0,-22],[-1.65,0,-27],
+   [0,0,-42.5],[0,0,-48],[0,0,-53.5],
+   [2.55,0,-63.45],[-2.55,0,-63.45],[2.55,0,-68.55],[-2.55,0,-68.55],
+   [.85,2.55,-86.7],[1.7,5.25,-84],[2.55,2.55,-81.3],
+   ...this.arcs,
+   [0,7,-135],[0,7,-141.5],[0,7,-148],
+   [-1.5,5,-163.3],[1.5,5,-169]]);
+ },arcs:[[1.7,3.35,-102.6],[.5,4.75,-109.5],[.2,6.35,-115.3],[.6,7.25,-122]]},
+{name:'ポーン！ショットパーク',theme:'park',time:150,song:'park',diff:'★★★★☆',
+ route:[[0,0,2.5],[0,0,-5],[0,0,-10],[0,0,-25],[0,0,-30],[0,0,-34],[4.8,0,-44.3],[4.8,0,-50],[4.8,0,-54.5],[4.8,6,-69],[4.8,4.4,-78],[4.8,2,-87],[4.8,0,-97],[4.8,0,-99],[4.8,0,-114],[4.8,4,-130],[4.8,4,-134]],
+ tips:[[0,0,-7,2.2,'これは<b>発射台</b>！ 乗ったら<b>スマホを手前にかたむけて</b>パワーをため、<b>水平にもどすと発射</b>！ 左右にかたむけると<b>ねらいが変わる</b>よ','これは<b>発射台</b>！ 乗ったら<b>下にドラッグ</b>してパワーをため、<b>指をはなすと発射</b>！ 左右で<b>ねらいを調整</b>しよう（キーなら<b>↓</b>でため、はなして発射）',[[0,0,-10],[0,4.3,-17.6]]],
+  [0,0,-31.6,2,'<b>的</b>のまんなかに当てると<b>ジェムゲット</b>！ 光る<b>点線</b>を見てねらいをつけよう',null,[[5.65,2.4,-46.3]]]],
  build(){
-  addBox({p:[0,-.5,0],s:[7,1,7],pal:'sand'});
-  // the windy bridge: gusts from the left, rocks to hide behind
-  road([0,0,-3.5],[0,0,-36.2],3,'sstone');
-  const WB=[-8,-15.5,-23,-30.5];
-  for(const z of WB)addBox({p:[-2.3,-.1,z],s:[1.4,5,2.8],pal:'sstone'});
-  const storm1=t=>{const u=per_(t,0,5.6);return u>=1.7&&u<5.6?1:0};
-  addSandstorm(p=>p.z<-3&&p.z>-36.6&&Math.abs(p.x)<8,[1,0],5.6,0,WB.map(z=>[-1.7,1.7,z-1.5,z+1.5]),11);
-  addSock(-2.3,2.4,-8,[1,0],storm1);addSock(-2.3,2.4,-23,[1,0],storm1);
-  // the oasis
-  addBox({p:[0,-.5,-41],s:[10,1,10],pal:'sand'});
-  flatMesh(new THREE.CircleGeometry(1.5,28),decal(pondM),-2.8,.03,-41);
-  addPalm(-4,0,-37.4,3.4,.5);addPalm(4,0,-37.6,3,.6);addPalm(-4.1,0,-44.6,3.2,.4);addPalm(4,0,-44.4,3.6,.5);
-  // a sea of quicksand with stepping stones
-  addBox({p:[0,-.5,-58],s:[12,1,24],pal:'sand'});addSandSea(0,0,-58,12,23.6);
-  const ST=[[-2,-49],[2,-52.8],[-1.6,-56.6],[2.4,-60.4],[-1.2,-64.2],[1.6,-67.6]];
-  for(const [x,z] of ST)addStone(x,0,z,1.15);
-  addBox({p:[0,-.5,-73],s:[8,1,6],pal:'sand2'});
-  // the sand slides down the slope at you
-  belt([0,0,-76],[0,3,-90.2],3.6,-2.4,0,SANDB);
-  addBox({p:[0,2.5,-94],s:[8,1,8],pal:'sstone'});addCactus(-3.2,3,-91.2,1.6);addCactus(3.2,3,-96.8,1.6);
-  // three antlions in a row
-  addBox({p:[0,2.5,-108.5],s:[7.6,1,21],pal:'sand'});
-  addAntlion(-1,3,-103,2.8,0);addAntlion(1,3,-109.5,2.8,.6);addAntlion(-1,3,-116,2.8,1.2);
-  // crumbling bridge in the storm (from the right, nowhere to hide: cross between gusts)
-  for(let k=0;k<6;k++)addCrumble(0,3,-120.2-2.45*k,2.6,2.5);
-  const storm2=t=>{const u=per_(t,3,6);return u>=2.1?1:0};
-  addSandstorm(p=>p.z<-118.4&&p.z>-134.6,[-1,0],6,3,[],9);
-  addSock(2.6,3,-118.6,[-1,0],storm2);
-  addBox({p:[0,2.5,-141.3],s:[10,1,15],pal:'goal'});addPalm(-4,3,-135.4,3.4,.5);addPalm(4.1,3,-135.6,3.2,.6);
-  addGoal(0,3,-140.8);
-  gemsAt([[0,0,-5.5],[0,0,-11.8],[0,0,-19.3],[0,0,-26.8],[0,0,-34],[2.6,0,-41],
-   [2,0,-52.8],[2.4,0,-60.4],[1.6,0,-67.6],[-4.5,0,-58.5],[4.6,0,-65.4],
-   [0,1,-80.7],[0,2,-85.5],
-   [.8,3,-103],[-.8,3,-109.5],[.8,3,-116],
-   [0,3,-122.6],[0,3,-127.5],[0,3,-132.4]]);
+  addBox({p:[0,-.5,0],s:[7,1,7],pal:'candy'});parkGate(0,0,-2.6,3.4);
+  road([0,0,-3.5],[0,0,-7.8],3,'pop');
+  // shot 1: over the bell onto the bullseye island
+  addBox({p:[0,-.5,-10],s:[5,1,5],pal:'lemon'});addLauncher(0,0,-10,0,.78,7,22);
+  addBell(0,4.7,-17.6,0xff5a8a);
+  addBox({p:[0,-.5,-25],s:[7,1,7],pal:'pop'});flatMesh(new THREE.CircleGeometry(2.4,40),decal(new THREE.MeshBasicMaterial({map:tgtTex,transparent:true})),0,.03,-25);
+  // shot 2: the bullseye board
+  road([0,0,-28.4],[0,0,-31.6],3,'pop');
+  addBox({p:[0,-.5,-34],s:[5,1,5],pal:'lemon'});addLauncher(0,0,-34,-.432,.55,7,24);
+  addBox({p:[4.8,-.5,-44.3],s:[6,1,8],pal:'candy'});addTarget(5.65,2.42,-46.26,1.6,-.432,0);
+  // shot 3: up to the high island
+  road([4.8,0,-48.2],[4.8,0,-52.1],3,'pop');
+  addBox({p:[4.8,-.5,-54.5],s:[5,1,5],pal:'lemon'});addLauncher(4.8,0,-54.5,0,.95,8,25);
+  addBell(4.8,6.9,-60.9,0x5ad8ff);
+  addBox({p:[4.8,5.5,-69],s:[7,1,7],pal:'pop'});addBalloons(2,6,-71,3);
+  // pachinko slope: pins and bumpers on the way down
+  road([4.8,6,-72.4],[4.8,0,-94.6],8,'candy');rail([4.8,6,-72.4],[4.8,0,-94.6],8,-1);rail([4.8,6,-72.4],[4.8,0,-94.6],8,1);
+  const sy=z=>6*(z+94.6)/22.2;
+  addPins([4.8,sy(-76),-76],[4.8,sy(-91),-91],6,7,4);
+  addBumper(3,sy(-92.4),-92.4);addBumper(6.6,sy(-92.4),-92.4);
+  addBox({p:[4.8,-.5,-97.5],s:[8,1,6],pal:'lemon'});
+  rail([4.8,0,-94.4],[4.8,0,-100.5],8,-1);rail([4.8,0,-94.4],[4.8,0,-100.5],8,1);{const cu=addFence(4.8,0,-100.35,7.6,.7);cu.soft=true}
+  // shot 4: pick a bell (left, middle, right), land on the round island
+  addLauncher(4.8,0,-99,0,.7,7,22);
+  addBell(2.58,4.1,-106.2,0xffd23f);addBell(4.8,4.1,-106.6,0xff5a8a);addBell(7.02,4.1,-106.2,0x7aff9a);
+  addDisc(4.8,0,-114,3.2,0,'candy');
+  // shot 5: through the bell up to the goal
+  addLauncher(4.8,0,-114,0,.8,8,25);
+  addBell(4.8,6.4,-124.6,0xc08aff);
+  addBox({p:[4.8,3.5,-134],s:[9,1,14],pal:'goal'});
+  addGoal(4.8,4,-133);
+  gemsAt([[0,0,-5],[0,0,-25],[-2.4,0,-22.6],[2.4,0,-27.4],
+   [3.2,0,-41.4],[6.6,0,-42.6],
+   [4.8,6,-67.6],
+   [3.4,sy(-78.1),-78.1],[6.2,sy(-82.45),-82.45],[3.4,sy(-86.7),-86.7],[6.2,sy(-88.85),-88.85],
+   [4.8,0,-111.2],[4.8,4,-129]]);
  }},
 {name:'ガチャガチャこうじょう',theme:'factory',time:110,song:'factory',diff:'★★★☆☆',
  route:[[0,0,2.5],[0,0,-10],[0,0,-18],[0,0,-24],[0,0,-36],[0,0,-45],[2,0,-48.4],[-2,0,-54.8],[2,0,-61.2],[0,0,-65],[0,0,-77],[0,0,-83],[0,0,-91.4],[0,0,-100],[0,0,-115.5]],
@@ -1625,7 +1806,7 @@ const STAGES=[
 ];
 let SI=0,introCurve=null;
 // stage select: two worlds of six stages each, picked with tabs
-const WORLDS=[['WORLD 1','そら・ゆうやけ・ほしぞら・かざん'],['WORLD 2','さばく・こうじょう・うちゅう']];
+const WORLDS=[['WORLD 1','そら・ゆうやけ・ほしぞら・かざん'],['WORLD 2','ゆうえんち・こうじょう・うちゅう']];
 let curW=0;try{curW=+localStorage.getItem('chiikoroWorld')===1?1:0}catch(e){}
 function setWorld(w){curW=w;document.querySelectorAll('.wld').forEach(b=>b.classList.toggle('on',+b.dataset.w===w));document.querySelectorAll('.stg').forEach(b=>b.hidden=+b.dataset.w!==w);try{localStorage.setItem('chiikoroWorld',w)}catch(e){}}
 {const box=$('stgs'),wr=document.createElement('div');wr.id='worlds';box.appendChild(wr);
@@ -1637,7 +1818,7 @@ function buildStage(i){floorN=0;
   for(const c of [...stageG.children])stageG.remove(c);
   cols=[];gems=[];bumpers=[];stompers=[];belts=[];ticks=[];zones=[];forces=[];sandPits=[];safePads=[];
   applyTheme(S.theme);makeGemMats(S.theme);
-  railP.color.set({desert:0xd07a3a,factory:0xffb020,space:0x5ad8ff}[S.theme]||0xff5c93);railW.color.set(S.theme==='factory'?0x2a2a32:0xffffff);
+  railP.color.set({park:0xffc83a,desert:0xd07a3a,factory:0xffb020,space:0x5ad8ff}[S.theme]||0xff5c93);railW.color.set(S.theme==='factory'?0x2a2a32:0xffffff);
   S.build();
   ring=new THREE.Mesh(new THREE.RingGeometry(1,1.25,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75}));
   ring.rotation.x=-Math.PI/2;ring.position.set(0,.01,2.5);stageG.add(ring);
@@ -1820,21 +2001,22 @@ function resolve(c,pen){
   if(vn<0){
     const e=c.bounce||(vn<-6?.28:0);
     vrel.addScaledVector(n,-vn*(1+e));
-    if(c.bounce){vrel.addScaledVector(n,5*(.5+.5*CH.kb));if(clock-lastBump>.12){c.hit=1;sfx('boing');lastBump=clock;if(c.fx){sparkle(cp,0xffe14a,10,4);sparkle(cp,0xffffff,5,2)}}}
+    if(c.bounce){vrel.addScaledVector(n,5*(.5+.5*CH.kb));if(clock-lastBump>.12){c.hit=1;sfx(c.snd||'boing');lastBump=clock;if(c.fx){sparkle(cp,0xffe14a,10,4);sparkle(cp,0xffffff,5,2)}}}
     else if(vn<-3&&clock-lastBump>.12){sfx('clack',Math.min(1,-vn/14));lastBump=clock}
     if(vn<-3)squishV-=Math.min(6,-vn*.4);
     if(state==='play'&&!pendHurt){
-      if((c.harm&&vn<-.3&&(!c.harmDir||n.dot(c.harmDir)>.5))||(!springAir&&((vn<-12&&n.y<.55)||(vn<-18)))){pendHurt=n.clone();hurtK=c.harm&&(!c.harmDir||n.dot(c.harmDir)>.5)&&c.knock||0}
+      if((c.harm&&vn<-.3&&(!c.harmDir||n.dot(c.harmDir)>.5))||(!c.soft&&!springAir&&((vn<-12&&n.y<.55)||(vn<-18)))){pendHurt=n.clone();hurtK=c.harm&&(!c.harmDir||n.dot(c.harmDir)>.5)&&c.knock||0}
     }
   }
   if(n.y>.55){
-    if(springAir&&!c.spring){springAir=false;vrel.x*=.25;vrel.z*=.25}
+    if(springAir&&!c.spring){springAir=false;springT=0;airCtl=1;vrel.x*=.25;vrel.z*=.25}
     grounded=true;groundN.copy(n);groundV.copy(sv);
     // light grip on floors that move sideways or spin (not on ones that only go up/down): enough to ride along, weak enough to roll off freely
     // fades out while you steer, so it never fights your own rolling speed
     if((c.w||c.lin.x*c.lin.x+c.lin.z*c.lin.z>1e-6)&&inpM<.95){const vt=vrel.dot(n);tq.copy(vrel).addScaledVector(n,-vt);vrel.addScaledVector(tq,-Math.min(1,(c.grip||1.6)*SUB*(1-inpM)))}
   }
   vel.copy(vrel).add(sv);
+  if(c.tramp&&n.y>.55&&state!=='title'&&state!=='result'){vel.y=Math.max(vel.y,c.tramp);c.hit=1;if(clock-lastBump>.15){sfx('tramp');lastBump=clock}}
   if(c.spring&&n.y>.55&&state==='play'&&clock-c.sT>.4){const S=c.spring,T=S.T;c.sT=clock;
     vel.set((S.to.x-pos.x)/T*1.04,(S.to.y+R+.02-pos.y+.5*G*GF*T*T)/T,(S.to.z-pos.z)/T*1.04);springT=T+.15;springAir=true;grounded=false;c.hit=1;sfx('spring')}
 }
@@ -2050,6 +2232,15 @@ SONGS.space={bpm:100,swing:.08,lead:'bell',bass:'soft',pl:800,
    B:{ch:['Dm7','G','Cmaj7','Am7','Fmaj7','Em7','Dm7','G'],kit:'half',pad:1,arp:1,
       mel:'F5 - A5 - C6 - D6 -|B5 - - - G5 - D6 -|E6 - D6 - C6 - B5 -|C6 - - - A5 - - .|A5 - C6 - E6 - G6 -|G6 - - - E6 - B5 -|D6 - C6 - A5 - F5 -|G5 - - - B5 - D6 -'}},
   order:['I','A','B','A+','B+']};
+// amusement park: a bouncy little carnival tune on an organ-like lead (original)
+SONGS.park={bpm:138,swing:.14,lead:'organ',bass:'bounce',
+  sec:{
+   I:{ch:['F','C7','F','C7'],kit:'light',mar:1},
+   A:{ch:['F','F','C7','C7','C7','C7','F','F'],kit:'pop',
+      mel:'A5 . C6 A5 F5 . A5 C6|D6 - C6 - A5 - F5 .|G5 . Bb5 G5 E5 . G5 Bb5|C6 - Bb5 - G5 - E5 .|G5 . Bb5 G5 E5 . C5 E5|G5 - A5 - Bb5 - C6 .|A5 . F5 C5 A4 . C5 F5|F5 - - - . . C5 E5'},
+   B:{ch:['Bb','Bb','F','F','G7','C7','F','C7'],kit:'pop',pad:1,
+      mel:'D5 . F5 Bb5 - A5 Bb5 .|D6 - Bb5 - F5 - - .|C5 . F5 A5 - G5 A5 .|C6 - A5 - F5 - - .|B4 . D5 G5 - F5 G5 .|Bb5 - G5 - E5 - C5 .|F5 . A5 C6 - A5 F5 .|E5 - G5 - C6 - - .'}},
+  order:['I','A','B','A+','B+']};
 let SONG=null,SBARS=[],SMEL=[],songKey='';
 function buildSong(k){
   if(songKey===k)return;songKey=k;const S=SONGS[k];SONG=S;SBARS=[];const toks=[];
@@ -2093,6 +2284,7 @@ function playStep(s,t){
     if(S.lead==='pop'){osc('square',mf(ev.m),t,d,.05,lead,{lp:3000,rel:.08,...vib});osc('triangle',mf(ev.m),t,d,.11,lead,{det:7,rel:.1,...vib})}
     else if(S.lead==='soft'){osc('triangle',mf(ev.m),t,d,.13,lead,{rel:.15,send:verb,...vib});osc('square',mf(ev.m),t,d,.025,lead,{lp:1400,rel:.12,...vib})}
     else if(S.lead==='reed'){osc('square',mf(ev.m),t,d,.045,lead,{lp:1700,rel:.1,vib:6,vd:mf(ev.m)*.014,vdel:.1});osc('triangle',mf(ev.m),t,d,.11,lead,{rel:.12,send:verb,vib:6,vd:mf(ev.m)*.014,vdel:.1})}
+    else if(S.lead==='organ'){osc('square',mf(ev.m),t,d,.035,lead,{lp:2600,rel:.06,vib:7,vd:mf(ev.m)*.01,vdel:.05});osc('sine',mf(ev.m+12),t,d,.06,lead,{rel:.08});osc('triangle',mf(ev.m),t,d,.1,lead,{rel:.1,send:verb})}
     else if(S.lead==='bell'){osc('sine',mf(ev.m),t,d,.14,lead,{a:.01,rel:.3,send:verb,...vib});osc('sine',mf(ev.m+12),t,0,.05,lead,{dec:.5,send:verb});osc('sine',mf(ev.m)*3.01,t,0,.02,lead,{dec:.2})}
     else{const m=ev.m-12;for(const dt of[-10,10])osc('sawtooth',mf(m),t,d,.04,lead,{lp:2600,rel:.08,det:dt,...vib});osc('square',mf(m-12),t,d,.025,lead,{lp:1200,rel:.08})}}
 }
@@ -2129,6 +2321,16 @@ function sfx(k,v=1){
   case'boing': // bumper: punchy "バイン" — click, rubbery body, springy metal ring
     nz(t,.025,.3,o,'highpass',2500,.8);osc('square',190,t,0,.26,o,{to:95,glide:.09,dec:.14,lp:1400});
     osc('sine',420,t,0,.32,o,{to:840,glide:.05,dec:.26,vib:28,vd:50,vdel:.04});osc('triangle',1660,t+.01,0,.06,o,{dec:.35,send:verb});osc('sine',2490,t+.01,0,.03,o,{dec:.25});break;
+  case'piko': // squeaky toy hammer "ピコッ"
+    osc('square',1300,t,0,.09*v,o,{to:2100,glide:.05,dec:.07,lp:4200});osc('square',1900,t+.07,0,.08*v,o,{to:1250,glide:.07,dec:.1,lp:4200});nz(t,.03,.15,o,'bandpass',3000,2);osc('sine',300,t,0,.25,o,{to:140,glide:.08,dec:.1});break;
+  case'tramp': // trampoline "ボヨーン"
+    osc('sine',150,t,0,.32,o,{to:470,glide:.2,dec:.34,vib:9,vd:30,vdel:.1});osc('triangle',300,t,0,.08,o,{to:950,glide:.2,dec:.26});break;
+  case'bell': // "カーン♪": bell with inharmonic partials
+    osc('sine',mf(88),t,0,.22,o,{dec:1.5,send:verb});osc('sine',mf(88)*2.76,t,0,.08,o,{dec:.7,send:verb});osc('sine',mf(88)*5.4,t,0,.04,o,{dec:.35});osc('triangle',mf(100),t+.02,0,.05,o,{dec:.9,send:verb});break;
+  case'launch': // launcher "シュポーン"
+    nz(t,.25,.22,o,'bandpass',1400,1.2);osc('sine',180,t,0,.32,o,{to:880,glide:.14,dec:.3});osc('square',90,t,0,.12,o,{to:45,glide:.1,dec:.12,lp:900});break;
+  case'set': // ball drops into the launcher "カチャッ"
+    osc('square',700,t,0,.1,o,{to:350,glide:.04,dec:.06,lp:2600});osc('square',1050,t+.06,0,.08,o,{to:520,glide:.04,dec:.06,lp:2600});break;
   case'spring': // spring pad / goal launch: "ビヨーン"
     osc('sine',260,t,0,.3,o,{to:1100,glide:.22,dec:.42,vib:14,vd:90,vdel:.15});osc('triangle',520,t,0,.08,o,{to:2200,glide:.22,dec:.3});break;
   case'ready':osc('triangle',mf(81),t,0,.2,o,{dec:.14});break;
@@ -2226,11 +2428,11 @@ function hpHud(pop){[...$('hp').children].forEach((h,i)=>{h.classList.toggle('of
 function resetRun(){
   $('gemC').classList.remove('all');cheerT=0;
   const S=STAGES[SI];
-  camHold=0;camSpin=0;pos.set(0,R+.02,2.5);lastGY=.5;lastGP.set(0,.5,2.5);camY=.5;vel.set(0,0,0);springT=0;springAir=false;camYaw=0;lt=0;T=S.time;gemsGot=0;lastTick=99;hp=3;inv=0;shake=0;crushC=null;pendHurt=pendCrush=null;onFire=0;hurtFire=false;twinkled=false;combo=0;sink=0;sinkV=0;sinkFail=false;inSand=false;voidAt=null;hurtElec=false;zapT=0;ballG.scale.setScalar(1);{const T0=THEMES[S.theme];scene.fog.near=T0.fn;scene.fog.far=T0.ff}
+  camHold=0;camSpin=0;pos.set(0,R+.02,2.5);lastGY=.5;lastGP.set(0,.5,2.5);camY=.5;vel.set(0,0,0);springT=0;springAir=false;airCtl=1;loopOn=false;launchLock=null;launchRet=null;camYaw=0;lt=0;T=S.time;gemsGot=0;lastTick=99;hp=3;inv=0;shake=0;crushC=null;pendHurt=pendCrush=null;onFire=0;hurtFire=false;twinkled=false;combo=0;sink=0;sinkV=0;sinkFail=false;inSand=false;voidAt=null;hurtElec=false;zapT=0;ballG.scale.setScalar(1);{const T0=THEMES[S.theme];scene.fog.near=T0.fn;scene.fog.far=T0.ff}
   world.quaternion.identity();shell.quaternion.identity();shell.visible=true;ballG.visible=true;
   poco.rotation.set(0,0,0);poco.scale.set(1,1,1);poco.position.set(0,-.17,0);poco.visible=true;goalUp=false;gVy=0;
   if(charred){charred=false;setChar(false)}
-  gems.forEach(g=>{g.got=false;g.k=0;g.g.visible=true;g.g.scale.setScalar(1)});
+  gems.forEach(g=>{g.got=false;g.k=0;g.g.visible=true;g.g.scale.setScalar(1);g.g.position.copy(g.p0);g.y=g.p0.y});
   if(tape)tape.visible=true;confetti.visible=false;clearParts();starsG.visible=false;moveAll(0);stompers.forEach(s=>s.down=false);hpHud();duck(.45);
 }
 function setState(s){state=s;stateT=0;if(s!=='play')hideTip()}
@@ -2279,7 +2481,7 @@ function hurt(nrm){
   if(inv>0)return;
   hp--;hpHud(true);inv=1.8;shake=.45;flash();if(hurtElec){hurtElec=false;zapT=.7;sfx('zap');sparkle(new V3().copy(pos),0x9af0ff,22,5)}else sfx('hurt');faceHold=1;faceHoldK='hurt';cryDrops(4);
   tmp.copy(nrm);tmp.y=0;if(tmp.lengthSq()<1e-4)tmp.set(Math.sin(camYaw),0,Math.cos(camYaw));tmp.normalize();
-  const fireHit=hurtFire;hurtFire=false;const kb=(hurtK||(fireHit?6.5:5))*CH.kb;hurtK=0;
+  const fireHit=hurtFire;hurtFire=false;const kb=(hurtK||(fireHit?6.5:5))*CH.kb;hurtK=0;{const h=Math.hypot(vel.x,vel.z);if(h>6){vel.x*=2/h;vel.z*=2/h}}
   if(fireHit){onFire=1.5;sfx('fire');sparkle(new V3().copy(pos),0xff8a3a,14,4)}vel.addScaledVector(tmp,kb);vel.y=Math.max(vel.y,Math.min(4.5,kb));
   if(hp<=0){setState('ko');say('K.O.!',1);sfx('ko');duck(.12,.3)}
 }
@@ -2511,7 +2713,7 @@ function drawMap(){
   {const p=P(GOAL.x,GOAL.z);g.font='900 26px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('🏁',p[0],p[1]-6)}
   g.fillStyle='#ffd23f';g.strokeStyle='#13265a';g.lineWidth=3;g.beginPath();g.moveTo(cx,cy-11);g.lineTo(cx+8,cy+7);g.lineTo(cx,cy+3);g.lineTo(cx-8,cy+7);g.closePath();g.fill();g.stroke();
 }
-const GEMCSS={sky:'#3ad8ff',dusk:'#ff7ae0',night:'#ffd84a',lava:'#3dff9a',desert:'#ff5a80',factory:'#ffb03a',space:'#7aff9a'};
+const GEMCSS={park:'#a8f030',sky:'#3ad8ff',dusk:'#ff7ae0',night:'#ffd84a',lava:'#3dff9a',desert:'#ff5a80',factory:'#ffb03a',space:'#7aff9a'};
 let hudAcc=0,pKey='';
 const tOrbG=$('tOrb').getContext('2d'),_zA=new V3(0,0,1),_xA=new V3(1,0,0),_tq=new Q();
 function titleOrb(){const a=-clock*1.6;shQ.setFromAxisAngle(_zA,a).multiply(_tq.setFromAxisAngle(_xA,.5));ballOn=true;portrait('norm',clock);
@@ -2667,7 +2869,7 @@ function update(dt){
   else if(state==='ready'){checkTips();
     if(stateT>1.5){setState('play');say('GO!');calibrate();setTimeout(()=>{if(msg.textContent==='GO!')msg.textContent=''},800)}
   }else if(state==='play'){
-    T-=dt;checkTips();if(grounded){lastGY=pos.y;lastGP.copy(pos)}
+    T-=dt;checkTips();if(grounded){lastGY=pos.y;lastGP.copy(pos);if(launchRet&&!launchLock&&Math.hypot(pos.x-launchRet.x,pos.z-launchRet.z)>1.6)launchRet=null}
     if(inSand){sink+=dt*(hv<2.2?.8:.24);if(hv>.5&&Math.random()<dt*10)puff(tmp.set(pos.x,pos.y-R+.1,pos.z),0xc89858,.5,new V3(0,.7,0),.6);if(sink>.2&&clock-sinkSnd>.5){sinkSnd=clock;sfx('sink',.5)}}
     else sink=Math.max(0,sink-dt*1.3);
     if(sink>=1){sinkFail=true;lose('sink')}
@@ -2678,7 +2880,7 @@ function update(dt){
       if(gemsGot===gems.length)allGems()}
     const gx=pos.x-GOAL.x,gz=pos.z-GOAL.z,gc=Math.cos(GOAL.yaw),gs=Math.sin(GOAL.yaw),glx=gx*gc-gz*gs,glz=gx*gs+gz*gc;
     if(glz<=0&&glz>-1.2&&Math.abs(glx)<2.05&&pos.y>GOAL.y-.1&&pos.y<GOAL.y+3.5)win();
-    else if(pos.y<-3||pos.y<lastGY-7)lose('fall');
+    else if(pos.y<-3||pos.y<lastGY-7){if(launchRet)relaunch();else lose('fall')}
     else if(T<=0){T=0;lose('timeup')}
   }else if(state==='goal'){
     if(!goalUp&&stateT>1.05){goalUp=true;gVy=3;launchY=pos.y;sfx('spring');sparkle(pos,0xffe14a,24,5)}
@@ -2703,10 +2905,10 @@ function update(dt){
   }else if(state==='ready'||state==='play'){
     // turn toward the direction of travel, but never swing round when rolling back toward the camera
     camHold-=dt;if(camSpin&&state==='play'){camYaw+=camSpin*2.3*dt;camHold=3}
-    if(hv>1.2&&state==='play'&&camHold<=0){const ty=Math.atan2(-vel.x,-vel.z),d=angD(ty,camYaw),fw=Math.abs(d)<1.75?1:0;
+    if(hv>1.2&&state==='play'&&camHold<=0&&!loopOn&&!launchLock&&!(launchRet&&springAir)){const ty=Math.atan2(-vel.x,-vel.z),d=angD(ty,camYaw),fw=Math.abs(d)<1.75?1:0;
       camYaw+=d*fw*ease(1.5*Math.min(1,(hv-1)/6),dt)}
     camY+=(Math.max(pos.y,grounded?-99:lastGY-1)-camY)*ease(grounded?5:1.8,dt);if(camY<pos.y-1.5)camY=pos.y-1.5;
-    const wz=STAGES[SI].camWide;camWideK+=((wz&&state==='play'&&wz(pos)?1:0)-camWideK)*ease(1.6,dt);
+    const wz=STAGES[SI].camWide;camWideK+=(((wz&&state==='play'&&wz(pos))||launchLock||(launchRet&&springAir)?1:0)-camWideK)*ease(1.6,dt);
     const cd=5.4+Math.min(1.6,hv*.07)+2.6*camWideK,ch=2.35+Math.min(.9,hv*.04)+2.4*camWideK,la=1.8+6*camWideK;
     if(camSnap){camSnap=false;camY=pos.y;camPos.set(pos.x+Math.sin(camYaw)*cd,pos.y+ch,pos.z+Math.cos(camYaw)*cd);camLook.set(pos.x-Math.sin(camYaw)*la,pos.y+.3,pos.z-Math.cos(camYaw)*la)}
     tPos.set(pos.x+Math.sin(camYaw)*cd,camY+ch,pos.z+Math.cos(camYaw)*cd);
