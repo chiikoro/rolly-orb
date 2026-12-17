@@ -684,12 +684,12 @@ function addPool(x,y,z,r){const m=new THREE.Mesh(new THREE.CircleGeometry(r,28),
   zones.push(()=>{const dx=pos.x-x,dz=pos.z-z;if(dx*dx+dz*dz<(r+.1)*(r+.1)&&pos.y-R<y+.25&&pos.y>y){const v=new V3(dx,1,dz);v.fire=true;return v}return null})}
 // rock raft floating on a magma river: bobs gently; when you land it glows, shakes and smokes for ~1.2s, then slowly sinks and comes back later
 const raftGlow=new THREE.MeshBasicMaterial({color:0xff5a10,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
-function addRaft(x,y,z,sx,sz,ph){let t0=null;const W=1.25,S=.8,DN=3.2;
+function addRaft(x,y,z,sx,sz,ph,still){let t0=null;const W=1.25,S=.8,DN=3.2;
   const glow=new THREE.Mesh(new THREE.PlaneGeometry(sx+.3,sz+.3),raftGlow.clone());glow.rotation.x=-Math.PI/2;stageG.add(glow);
   const c=addBox({p:[x,y-.3,z],s:[sx,.6,sz],pal:'obsid',move:(c,t)=>{
     if(t0!==null&&(t<t0||t-t0>W+DN/S+2.6))t0=null;
     if(t0===null&&state==='play'&&Math.abs(pos.x-c.pos.x)<sx/2+.1&&Math.abs(pos.z-z)<sz/2+.1&&pos.y-R-(c.pos.y+.3)<.15&&pos.y>c.pos.y){t0=t;sfx('crunch',.5);sfx('sizzle',.4)}
-    const bob=.05*Math.sin(t*1.7+ph);let d=bob,v=.05*1.7*Math.cos(t*1.7+ph),hot=0,sh=0;
+    const bob=still?0:.05*Math.sin(t*1.7+ph);let d=bob,v=still?0:.05*1.7*Math.cos(t*1.7+ph),hot=0,sh=0;
     if(t0!==null){const u=t-t0,T1=W+DN/S;
       if(u<W){hot=u/W;sh=.025+.06*hot;if(Math.random()<.15)puff(tmp.set(c.pos.x+(Math.random()-.5)*sx,y+.1,z+(Math.random()-.5)*sz),0x6a5048,.8,new V3(0,1.2,0),.8)}
       else if(u<T1){d=bob-(u-W)*S;v=-S;hot=1;if(Math.random()<.3)sparkle(tmp.set(c.pos.x+(Math.random()-.5)*sx,y-.45,z+(Math.random()-.5)*sz),0xff8a3a,1,2)}
@@ -997,7 +997,7 @@ const STAGES=[
    [0,1,-71.4],[0,2,-81],[-1.75,2.9,-89.8],[1.75,3.8,-95.2],[0,4.7,-100.6],[-1.75,5.6,-106],[1.75,6.5,-111.4],[0,7.4,-116.8],[0,8,-122.5]]);
  }},
 {name:'かざんガントレット',theme:'lava',time:140,song:'lava',diff:'★★★★★',
- route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-69],[7,4,-73],[1,4,-79],[7,4,-85],[4,4,-88],[4,4,-96],[4,4,-105],[4,7.5,-121],[4,7.5,-125],[4,4.5,-128],[4,19,-161],[4,4,-193]],
+ route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-69],[7,4,-73],[1,4,-79],[7,4,-85],[4,4,-94],[4,7.5,-110],[4,7.5,-114],[4,4.5,-117],[4,19,-150],[4,4,-182]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
   path([[0,0,-3.3],[0,0,-6],[1.6,0,-9],[4.6,0,-10.4],[8,0,-10.4]],2.2,'basalt');
@@ -1020,26 +1020,26 @@ const STAGES=[
   // narrow maze over the lava while meteors rain down (red rings show where they land)
   const ME=[[4,-70,7,-70],[7,-70,7,-73],[7,-73,7,-76],[7,-76,4,-76],[4,-76,1,-76],[1,-76,1,-79],[1,-79,1,-82],[1,-82,4,-82],[4,-82,7,-82],[7,-82,7,-85],[7,-85,7,-88],[7,-88,4,-88],
     [4,-70,1,-70],[1,-70,1,-73],[7,-73,10,-73],[10,-73,10,-76],[4,-76,4,-79],[1,-82,-2,-82],[-2,-82,-2,-85],[4,-82,4,-85],[7,-88,10,-88]];
-  const MN=new Set();for(const [a,b,c,d] of ME){road([a,4,b],[c,4,d],1.5,'rock');MN.add(a+','+b);MN.add(c+','+d)}
+  // three pieces of the maze path are sinking floors (like マグマ・ラッシュ): keep moving once you step on
+  const SINK=['7,-73,7,-76','1,-79,1,-82','7,-85,7,-88'];
+  const MN=new Set();for(const [a,b,c,d] of ME){if(SINK.includes([a,b,c,d].join(',')))addRaft((a+c)/2,4,(b+d)/2,a===c?1.5:1.5,a===c?1.5:1.5,0,true);else road([a,4,b],[c,4,d],1.5,'rock');MN.add(a+','+b);MN.add(c+','+d)}
   for(const k of MN){const [x,z]=k.split(',').map(Number);addBox({p:[x,3.5,z],s:[1.5,1,1.5],pal:'basalt'})}
-  road([4,4,-88],[4,4,-90.6],1.5,'rock');
-  // out of the maze: three sinking rafts on a magma channel (like マグマ・ラッシュ) before the last plaza
-  addRiver(4,3.5,-96.3,6,12);for(let k=0;k<3;k++)addRaft(4,4,-92.25-4.05*k,3.4,3.6,k*2.1);
+  road([4,4,-88],[4,4,-91.2],1.5,'rock');
   // maze: meteors keep coming (~0.6x the old rate); before the maze one lands near you about every 6s; none after it
   meteorZone(p=>p.z<-50.5&&p.z>-90.5,4,{iv:1.75,ivr:.75});meteorZone(p=>p.z>-50.5,null,{iv:5.5,ivr:1,near:2,first:5});skyMeteors();
-  addBox({p:[4,3.5,-105],s:[6,1,6],pal:'rock2'});
+  addBox({p:[4,3.5,-94],s:[6,1,6],pal:'rock2'});
   // the volcano: roll up into the crater, it erupts and shoots you all the way to the goal
   // gentle ramp up to a flat ledge that overhangs the crater: roll off its end and drop in
-  road([4,4,-108],[4,7.5,-121],2.6,'basalt');
-  addBox({p:[4,7,-123.45],s:[3,1,4.9],pal:'basalt'});
+  road([4,4,-97],[4,7.5,-110],2.6,'basalt');
+  addBox({p:[4,7,-112.45],s:[3,1,4.9],pal:'basalt'});
   // ...and it fires you a long way: a fast, high shot straight into the far goal
-  addVolcano(4,4.5,-128,[4,4,-194.1],2.4);
-  addBox({p:[4,3.5,-192.5],s:[8,1,8],pal:'goal'});
-  addGoal(4,4,-193.1);
+  addVolcano(4,4.5,-117,[4,4,-183.1],2.4);
+  addBox({p:[4,3.5,-181.5],s:[8,1,8],pal:'goal'});
+  addGoal(4,4,-182.1);
   gemsAt([[1.6,0,-9],[4.6,0,-10.4],[10.5,0,-10.4],[13.5,0,-10.4],[20,0,-26.4],[4,0,-31],[4,0,-37.6],[4,0,-44.4],[4,4,-47.6],
-   [1.5,4,-61.5],[4,4,-66],[1,4,-73],[10,4,-76],[4,4,-79],[-2,4,-85],[4,4,-85],[10,4,-88],[4,4,-96.3],[4,6,-114.5],[4,8,-123.5],
+   [1.5,4,-61.5],[4,4,-66],[1,4,-73],[10,4,-76],[4,4,-79],[-2,4,-85],[4,4,-85],[10,4,-88],[4,6,-103.5],[4,8,-112.5],
    // the eruption shot: a line of gems along the traced flight, all the way to the goal
-   [4,11.42,-135],[4,14.62,-140],[4,17.05,-145],[4,18.83,-150],[4,19.82,-155],[4,20.01,-160],[4,19.48,-165],[4,18.17,-170],[4,16.04,-175],[4,13.05,-180],[4,9.24,-185]]);
+   [4,11.42,-124],[4,14.62,-129],[4,17.05,-134],[4,18.83,-139],[4,19.82,-144],[4,20.01,-149],[4,19.48,-154],[4,18.17,-159],[4,16.04,-164],[4,13.05,-169],[4,9.24,-174]]);
  }}
 ];
 let SI=0,introCurve=null;
