@@ -598,6 +598,30 @@ function addDash(x,y,z,dx,dz,w,l,sp){const tx=new THREE.CanvasTexture(dashC);tx.
   ticks.push(t=>{tx.offset.y=-t*1.6;if(state!=='play'||!grounded)return;const ox=pos.x-x,oz=pos.z-z,al=ox*dx+oz*dz,sd=-ox*dz+oz*dx;
     if(Math.abs(al)<l/2&&Math.abs(sd)<w/2&&Math.abs(pos.y-R-y)<.4){const cur=vel.x*dx+vel.z*dz,px=vel.x-dx*cur,pz=vel.z-dz*cur,v=Math.max(cur,sp);vel.x=dx*v+px*.3;vel.z=dz*v+pz*.3;
       if(t-last>.6){sfx('spring');sparkle(tmp.copy(pos),0xffe066,10,4)}last=t}})}
+// volcano you roll into: after a short rumble it erupts and fires you along an arc to `to` (T seconds)
+const coneM=new THREE.MeshLambertMaterial({color:0x4a2e28,flatShading:true});
+function addVolcano(x,y,z,to,T){
+  const cone=new THREE.Mesh(new THREE.CylinderGeometry(2.5,9,y+9.4,14,3,true),coneM);cone.position.set(x,(y-9)/2+.2,z);
+  {const pa=cone.geometry.attributes.position;for(let i=0;i<pa.count;i++){const yy=pa.getY(i);if(yy<(y+9.4)/2-.1){pa.setX(i,pa.getX(i)*(.9+Math.random()*.2));pa.setZ(i,pa.getZ(i)*(.9+Math.random()*.2))}}cone.geometry.computeVertexNormals()}
+  stageG.add(cone);
+  addDisc(x,y,z,2.2,0,'obsid');
+  const lava=new THREE.Mesh(new THREE.CircleGeometry(1.5,28),new THREE.MeshBasicMaterial({map:poolM.map}));lava.rotation.x=-Math.PI/2;lava.position.set(x,y+.03,z);stageG.add(lava);
+  // rim all round except the way in (+z side)
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;if(Math.sin(a)>.75)continue;addBox({p:[x+Math.cos(a)*2.3,y+.35,z+Math.sin(a)*2.3],s:[.5,.9,1.1],r:[0,-a,0],pal:'rock'})}
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a1a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));gl.position.set(x,y+1,z);gl.scale.setScalar(5);stageG.add(gl);
+  const F=[];for(let i=0;i<18;i++)F.push(fireSprite(stageG,.2));
+  let t0=null,fired=-9;const tv=new V3(...to);
+  ticks.push(t=>{if(t<fired)fired=-9;
+    const inside=state==='play'&&Math.hypot(pos.x-x,pos.z-z)<1.6&&Math.abs(pos.y-R-y)<.5;
+    if(inside&&t0===null&&t-fired>1.5){t0=t;sfx('fire',.6)}
+    if(!inside&&t0!==null&&t-t0<.05)t0=null;
+    let heat=.35+.1*Math.sin(t*3);
+    if(t0!==null){const u=t-t0;heat=.5+.5*u/.9;shake=Math.max(shake,.12+u*.15);if(Math.random()<.4)puff(tmp.set(x+(Math.random()-.5)*2,y+.4,z+(Math.random()-.5)*2),0x5a4a44,1,new V3(0,3,0),.9);
+      if(u>.9){t0=null;fired=t;
+        if(state==='play'&&Math.hypot(pos.x-x,pos.z-z)<2.4){pos.y=y+R+.6;vel.set((tv.x-pos.x)/T*1.04,(tv.y+R+.02-pos.y+.5*G*T*T)/T,(tv.z-pos.z)/T*1.04);springT=T+.15;springAir=true;grounded=false}
+        sfx('fire');sfx('spring');sfx('slam');shake=.6;sparkle(tmp.set(x,y+.5,z),0xff8a3a,30,8);for(let j=0;j<8;j++)puff(tmp.set(x,y+1,z),0x5a4a44,1.6,new V3((Math.random()-.5)*4,6+Math.random()*4,(Math.random()-.5)*4),1.6)}}
+    const k=t-fired;if(k>=0&&k<1.2)flick(F,t,3,9*(1-k/1.2),2.6,x,y,z);else F.forEach(f=>f.visible=false);
+    gl.material.opacity=.4+.6*Math.min(1,heat);gl.scale.setScalar(4+heat*3)})}
 // flame sprite texture (teardrop, white-hot core)
 const fireTex=new THREE.CanvasTexture(canv(64,128,g=>{const gr=g.createRadialGradient(32,94,2,32,84,50);gr.addColorStop(0,'rgba(255,255,235,1)');gr.addColorStop(.25,'rgba(255,232,100,.95)');
   gr.addColorStop(.55,'rgba(255,120,24,.8)');gr.addColorStop(1,'rgba(190,30,0,0)');g.fillStyle=gr;g.beginPath();g.moveTo(32,2);g.bezierCurveTo(44,36,62,62,58,92);g.bezierCurveTo(54,122,10,122,6,92);g.bezierCurveTo(2,62,20,36,32,2);g.fill()}));
@@ -656,10 +680,10 @@ function addRiver(x,y,z,w,d){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d)
   ticks.push(()=>{if(state==='play'&&Math.abs(pos.x-x)<w/2&&Math.abs(pos.z-z)<d/2&&pos.y<y&&pos.y>y-2.5)lavaHit(y)})}
 // magma boulders rolling down a slope from top to bottom ([x,y,z])
 const boulderM=new THREE.MeshLambertMaterial({color:0x3a2420,emissive:0xff4a10,emissiveIntensity:.35,flatShading:true});
-function addBoulder(top,bot,per,ph){const r=.58,dx=bot[0]-top[0],dy=bot[1]-top[1],dz=bot[2]-top[2],L=Math.hypot(dx,dy,dz);
+function addBoulder(top,bot,per,ph,spd){const r=.58,dx=bot[0]-top[0],dy=bot[1]-top[1],dz=bot[2]-top[2],L=Math.hypot(dx,dy,dz);
   const m=new THREE.Mesh(new THREE.DodecahedronGeometry(r,1),boulderM);m.castShadow=true;stageG.add(m);const F=[];for(let i=0;i<6;i++)F.push(fireSprite(m,.3));
-  const T=L/5.5,P=(t,o)=>{const u=per_(t,ph,per);if(u>T)return null;const k=u/T;return o.set(top[0]+dx*k,top[1]+dy*k+r,top[2]+dz*k)};const q=new V3();
-  ticks.push(t=>{const p=P(t,q);m.visible=!!p;if(p){m.position.copy(p);m.rotation.x=-per_(t,ph,per)*9.5;flick(F,t,2.5,.7,.9,0,-.1,0,.7);if(Math.random()<.04)puff(tmp.copy(p),0x4a3c38,.7,new V3(0,1,0),.8)}
+  const T=L/(spd||5.5),P=(t,o)=>{const u=per_(t,ph,per);if(u>T)return null;const k=u/T;return o.set(top[0]+dx*k,top[1]+dy*k+r,top[2]+dz*k)};const q=new V3();
+  ticks.push(t=>{const p=P(t,q);m.visible=!!p;if(p){m.position.copy(p);m.rotation.x=-per_(t,ph,per)*9.5*(spd||5.5)/5.5;flick(F,t,2.5,.7,.9,0,-.1,0,.7);if(Math.random()<.04)puff(tmp.copy(p),0x4a3c38,.7,new V3(0,1,0),.8)}
     else if(per_(t,ph,per)-T<.05)sparkle(tmp.set(bot[0],bot[1]+.3,bot[2]),0xff8a3a,1,3)});
   zones.push(t=>{const p=P(t,q);if(!p||p.distanceTo(pos)>r+R-.05)return null;const v=new V3((pos.x-p.x)+(pos.x>p.x?1:-1)*.3,1.4,.5);v.fire=true;v.k=2.6;return v})}
 // trench across the floor that floods with magma now and then
@@ -874,8 +898,8 @@ const STAGES=[
   addGoal(7,18,-94.2);
   gemsAt([[4,0,-10.2],...[3,6,9,12,15,18].map(i=>sp[i]),[-3.3,7,-20],[3.3,7,-20],[0,7,-29],[0,7,-37.7],[0,11,-43.4],[0,11,-50.5],[0,11,-55.4],[0,11,-65.3],[0,11,-72.8],...[4,8,12,16,20].map(i=>sp2[i]),[7,18,-88]]);
  }},
-{name:'マグマ・ラッシュ',theme:'lava',time:90,song:'lava',diff:'★★★★☆',
- route:[[0,0,2.5],[2.4,0,-9],[0,0,-17.5],[0,0,-26],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,1,-71.5],[0,2,-82],[2.4,2,-88.6],[-2.4,2,-91.6],[0,2,-97]],
+{name:'マグマ・ラッシュ',theme:'lava',time:100,song:'lava',diff:'★★★★☆',
+ route:[[0,0,2.5],[2.4,0,-9],[0,0,-17.5],[0,0,-26],[0,0,-37.5],[0,0,-48],[0,0,-56],[0,0,-63.5],[0,1,-71.5],[0,2,-81],[0,4,-96.5],[0,6,-112]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
   path([[0,0,-3.3],[0,0,-5],[2.4,0,-8],[2.4,0,-10.2],[0,0,-13.8]],2.4,'basalt');
@@ -890,23 +914,23 @@ const STAGES=[
   addPool(-1.7,0,-47,.75);addPool(1.9,0,-48.3,.7);
   // rock rafts: they sink into the magma a moment after you land, so keep moving
   addRiver(0,-.5,-55.5,7,12);for(let k=0;k<3;k++)addRaft(0,0,-51.45-4.05*k,3.4,3.6,k*2.1);
+  // rest stop before the boulders
   addBox({p:[0,-.5,-63.5],s:[7,1,4],pal:'rock2'});
-  addVent(.7,0,-63.1,2.9,0);addPool(-2.6,0,-63.9,.8);addPool(2.7,0,-63.2,.75);
   // slope with magma boulders rolling down at you (dodge left/right)
   road([0,0,-65.4],[0,2,-77.4],4,'rock');
   addBoulder([-.95,2,-77.2],[-.95,0,-65.6],2.6,0);addBoulder([.95,2,-77.2],[.95,0,-65.6],2.6,1.3);
-  // plaza where magma floods across in a wave: wait on the dark strips
-  addBox({p:[0,1.5,-81.7],s:[7,1,9],pal:'rock2'});
-  addFlood(0,2,-79.3,7,1.5,3.6,0);addFlood(0,2,-82,7,1.5,3.6,-.9);addFlood(0,2,-84.7,7,1.5,3.6,-1.8);
-  path([[0,2,-86],[2.4,2,-88.6],[-2.4,2,-91.6],[0,2,-94.2]],2,'rock');
-  addBox({p:[0,1.5,-97],s:[6,1,6],pal:'goal'});
-  addPool(-1.8,2,-97.6,.7);addPool(1.8,2,-97.6,.7);
-  addGoal(0,2,-99.5);
+  // rest stop after them
+  addBox({p:[0,1.5,-81],s:[7,1,7],pal:'rock2'});
+  // the long one: three lanes of boulders down a much longer slope, then the goal on top
+  road([0,2,-84.4],[0,6,-108.6],5.4,'rock');
+  for(const [x,ph] of [[-1.7,0],[0,1.4],[1.7,2.8]])addBoulder([x,6,-108.4],[x,2,-84.6],4.2,ph,7);
+  addBox({p:[0,5.5,-112],s:[7,1,7],pal:'goal'});
+  addGoal(0,6,-114);
   gemsAt([[1.2,0,-6.5],[2.4,0,-9.1],[1.2,0,-12],[-2.8,0,-17.5],[2.8,0,-17.5],[0,0,-25.5],[0,0,-47.5],[0,0,-55.5],[-1.3,0,-63.5],
-   [0,1,-71.4],[2.5,2,-80.65],[-2.5,2,-83.35],[2.4,2,-88.6],[-2.4,2,-91.6],[0,2,-96]]);
+   [0,1,-71.4],[0,2,-81],[-1.7,2.8,-89.5],[1.7,3.6,-94.5],[0,4.4,-99.5],[-1.7,5.2,-104.5],[0,6,-110.5]]);
  }},
-{name:'かざんガントレット',theme:'lava',time:125,song:'lava',diff:'★★★★★',
- route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-69],[7,4,-73],[1,4,-79],[7,4,-85],[4,4,-94]],
+{name:'かざんガントレット',theme:'lava',time:140,song:'lava',diff:'★★★★★',
+ route:[[0,0,2.5],[2,0,-9],[8,0,-10.4],[16,0,-10.4],[18.5,0,-18.4],[18.5,0,-26.4],[10,0,-26.4],[4,0,-30],[4,0,-37.6],[4,0,-46],[4,4,-52],[1.5,4,-61],[4,4,-69],[7,4,-73],[1,4,-79],[7,4,-85],[4,4,-94],[4,7,-106.5],[4,4,-133]],
  build(){
   addBox({p:[0,-.5,0],s:[7,1,7],pal:'rock'});
   path([[0,0,-3.3],[0,0,-6],[1.6,0,-9],[4.6,0,-10.4],[8,0,-10.4]],2.2,'basalt');
@@ -934,10 +958,14 @@ const STAGES=[
   road([4,4,-88],[4,4,-91.2],1.5,'rock');
   // maze: meteors keep coming (~0.6x the old rate); elsewhere one lands near you about every 10s
   meteorZone(p=>p.z<-50.5&&p.z>-90.5,4,{iv:1.75,ivr:.75});meteorZone(p=>!(p.z<-50.5&&p.z>-90.5),null,{iv:9,ivr:2,near:2,first:6});skyMeteors();
-  addBox({p:[4,3.5,-94],s:[6,1,6],pal:'goal'});
-  addGoal(4,4,-95.5);
+  addBox({p:[4,3.5,-94],s:[6,1,6],pal:'rock2'});
+  // the volcano: roll up into the crater, it erupts and shoots you all the way to the goal
+  road([4,4,-97],[4,7,-104.3],2.4,'basalt');
+  addVolcano(4,7,-106.5,[4,4,-134.6],2.4);
+  addBox({p:[4,3.5,-133],s:[8,1,8],pal:'goal'});
+  addGoal(4,4,-133.6);
   gemsAt([[1.6,0,-9],[4.6,0,-10.4],[10.5,0,-10.4],[13.5,0,-10.4],[20,0,-26.4],[4,0,-31],[4,0,-37.6],[4,0,-44.4],[4,4,-47.6],
-   [1.5,4,-61.5],[4,4,-66],[1,4,-73],[10,4,-76],[4,4,-79],[-2,4,-85],[4,4,-85],[10,4,-88]]);
+   [1.5,4,-61.5],[4,4,-66],[1,4,-73],[10,4,-76],[4,4,-79],[-2,4,-85],[4,4,-85],[10,4,-88],[4,5.5,-100.6],[4,14,-118],[4,13,-124]]);
  }}
 ];
 let SI=0,introCurve=null;
@@ -1134,7 +1162,7 @@ function resolve(c,pen){
     else if(vn<-3&&clock-lastBump>.12){sfx('clack',Math.min(1,-vn/14));lastBump=clock}
     if(vn<-3)squishV-=Math.min(6,-vn*.4);
     if(state==='play'&&!pendHurt){
-      if((c.harm&&vn<-.3&&(!c.harmDir||n.dot(c.harmDir)>.5))||(vn<-12&&n.y<.55)||(vn<-18)){pendHurt=n.clone();hurtK=c.harm&&(!c.harmDir||n.dot(c.harmDir)>.5)&&c.knock||0}
+      if((c.harm&&vn<-.3&&(!c.harmDir||n.dot(c.harmDir)>.5))||(!springAir&&((vn<-12&&n.y<.55)||(vn<-18)))){pendHurt=n.clone();hurtK=c.harm&&(!c.harmDir||n.dot(c.harmDir)>.5)&&c.knock||0}
     }
   }
   if(n.y>.55){
